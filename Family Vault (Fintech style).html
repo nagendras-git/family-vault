@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Family Vault</title>
+<meta name="claude:search" content="Family Vault: a family wealth app. Shows net wealth, emergency fund months, life and health cover, nominees, document locations in Google Drive, allocation against target, holdings with gains, loans, monthly SIPs, home expenses, goals, upcoming payments, Zerodha holdings import, and backup.">
+<style>
+:root{
+  --bg:#f5f6f8;--surface:#ffffff;--line:#e5e7eb;--text:#111827;--muted:#4b5563;
+  --accent:#2563eb;--up:#059669;--down:#dc2626;
+  --c-Equity:#2563eb;--c-Hybrid:#7aa7f0;--c-Debt:#6b7280;--c-Gold:#d4a017;--c-Cash:#9ca3af;--c-Other:#374151;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b0d10;--surface:#15181d;--line:#242932;--text:#eef0f3;--muted:#a3acbb;
+    --accent:#5b9dff;--up:#34d399;--down:#f87171;
+    --c-Equity:#5b9dff;--c-Hybrid:#8fbcff;--c-Debt:#8b93a1;--c-Gold:#e0b84f;--c-Cash:#5f6672;--c-Other:#3b4250;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b0d10;--surface:#15181d;--line:#242932;--text:#eef0f3;--muted:#a3acbb;
+  --accent:#5b9dff;--up:#34d399;--down:#f87171;
+  --c-Equity:#5b9dff;--c-Hybrid:#8fbcff;--c-Debt:#8b93a1;--c-Gold:#e0b84f;--c-Cash:#5f6672;--c-Other:#3b4250;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.app{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 22px) 16px calc(env(safe-area-inset-bottom,0px) + 110px)}
+.top{margin-bottom:14px}
+.label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.title{font-size:24px;font-weight:700;letter-spacing:-.01em;margin-top:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.big{font-size:38px;font-weight:700;letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.gain{font-size:14px;font-weight:600}
+.up{color:var(--up)}
+.down{color:var(--down)}
+.muted{color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.row:first-child{border-top:0}
+.name{font-weight:600}
+.sub{font-size:12px;color:var(--muted);margin-top:2px}
+.num{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg);margin-top:4px}
+.bar{position:relative;height:6px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.group-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 8px}
+.group-h b{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin:14px 0}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:8px 10px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--text);color:var(--surface)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 13px}
+.tile b{display:block;font-size:18px;margin-top:4px;font-variant-numeric:tabular-nums}
+.btn{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:13px;border-radius:14px;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;margin-top:4px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--down)}
+.btn:disabled{opacity:.5}
+.link{background:none;border:0;color:var(--accent);font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;padding:4px 0;text-decoration:none}
+.chk{width:30px;height:30px;flex-shrink:0;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:14px}
+.chk.on{background:var(--up);border-color:var(--up);color:#fff}
+.chkbox{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;color:var(--surface)}
+.chkbox.on{background:var(--accent);border-color:var(--accent)}
+.dchip{width:46px;flex-shrink:0;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 0}
+.dchip b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.dchip span{font-size:11px;color:var(--muted);text-transform:uppercase}
+.empty{padding:16px;text-align:center;color:var(--muted)}
+.foot{font-size:12px;color:var(--muted);text-align:center;margin:20px 0 0;line-height:1.6}
+.hint{font-size:12px;color:var(--muted);margin:-6px 2px 12px}
+.row > div:first-child{flex:1;min-width:0}
+.row{cursor:pointer}
+.row > div:last-child:not(:first-child){text-align:right;flex-shrink:0;min-width:96px}
+.drop{border:1.5px dashed var(--line);border-radius:16px;padding:24px 16px;text-align:center;cursor:pointer;color:var(--muted)}
+.tg{width:48px;height:28px;border-radius:99px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;flex-shrink:0;padding:0}
+.tg::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tg.on{background:var(--up);border-color:var(--up)}
+.tg.on::after{transform:translateX(20px)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--surface);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:.2s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 2px calc(env(safe-area-inset-bottom,0px) + 6px);z-index:5}
+.nav button{flex:1;background:none;border:0;color:var(--muted);font-family:inherit;font-size:calc(10.5px * var(--f,1));font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0;min-width:0}
+.nav button.on{color:var(--accent)}
+.nav svg{width:calc(21px * var(--f,1));height:calc(21px * var(--f,1));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet-wrap{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet-wrap.open{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:440px;border-radius:20px 20px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);max-height:90vh;overflow:auto}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font-family:inherit;font-size:15px}
+.field textarea{font-size:12px;font-family:ui-monospace,Menlo,monospace;resize:vertical}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <div id="view"></div>
+</div>
+
+<nav class="nav" id="nav">
+  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Home</button>
+  <button data-tab="portfolio"><svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Portfolio</button>
+  <button data-tab="protect"><svg viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg>Protect</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</nav>
+
+<div class="sheet-wrap" id="wrap"><div class="sheet" id="sheet"></div></div>
+<input type="file" id="iv-file" accept=".xlsx,.xls" hidden>
+<input type="file" id="bk-file" accept=".json,application/json" hidden>
+
+<script>
+const KEY = 'family-vault-fintech-v1';
+const PREF_KEY = 'fv-prefs';
+const CLASSES = ['Equity','Hybrid','Debt','Gold','Cash','Other'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const SIZE = {S:0.9, M:1, L:1.1, XL:1.2};
+const LIST_KEYS = ['holdings','ef','expenses','sips','goals','dues','done','liabilities','insurance','nominees','docs'];
+
+/* Sample data. Invested amounts, goals, policies and paths are examples: replace them with your real details. */
+const DEFAULT = {
+  people: ['Nagendra','Renuka'],
+  targets: {Equity:60, Hybrid:0, Debt:25, Gold:5, Cash:10, Other:0},
+  holdings: [
+    {id:'h1', name:'ICICI Pru Nifty 50 Index', cls:'Equity', person:'Nagendra', value:129000, invested:110000},
+    {id:'h2', name:'ICICI Pru Nifty Next 50 Index', cls:'Equity', person:'Nagendra', value:129000, invested:115000},
+    {id:'h3', name:'Motilal Oswal Midcap 150 Index', cls:'Equity', person:'Nagendra', value:150000, invested:125000},
+    {id:'h4', name:'Bandhan Small Cap (Active)', cls:'Equity', person:'Nagendra', value:350000, invested:280000},
+    {id:'h5', name:'Vanguard S&P 500 ETF', cls:'Equity', person:'Nagendra', value:150000, invested:120000},
+    {id:'h6', name:'EPF', cls:'Debt', person:'Nagendra', value:850000, invested:850000},
+    {id:'h7', name:'PPF', cls:'Debt', person:'Nagendra', value:275000, invested:250000},
+    {id:'h8', name:'IDFC First Bank Savings', cls:'Cash', person:'Nagendra', value:820000, invested:820000},
+    {id:'h9', name:'ICICI Pru Nifty 50 Index', cls:'Equity', person:'Renuka', value:68000, invested:60000},
+    {id:'h10', name:'Motilal Oswal Midcap 150 Index', cls:'Equity', person:'Renuka', value:1000, invested:1000}
+  ],
+  liabilities: [
+    {id:'l1', name:'HDFC credit card', person:'Nagendra', amount:18000}
+  ],
+  ef: [{holdingId:'h8', amount:0}],
+  expenses: [
+    {id:'e1', name:'Rent', amount:35000, category:'Housing'},
+    {id:'e2', name:'Groceries & essentials', amount:15000, category:'Food'},
+    {id:'e3', name:'School fees', amount:8000, category:'Kids'},
+    {id:'e4', name:'Utilities (electricity, water, gas)', amount:4500, category:'Utilities'}
+  ],
+  sips: [
+    {id:'s1', name:'ICICI Pru Nifty 50 Index', amount:10000, mtype:'SIP', heldBy:'Nagendra', day:5},
+    {id:'s2', name:'Motilal Oswal Midcap 150 Index', amount:8000, mtype:'SIP', heldBy:'Nagendra', day:5},
+    {id:'s3', name:'PPF', amount:5000, mtype:'PPF', heldBy:'Renuka', day:1}
+  ],
+  insurance: [
+    {id:'i1', type:'Term Life', provider:'HDFC Life', policyNo:'TL-2024-88213', sumAssured:10000000, premium:14500, month:'June', holder:'Nagendra', nominee:'Renuka'},
+    {id:'i2', type:'Health', provider:'ICICI Lombard', policyNo:'HL-2025-40217', sumAssured:1000000, premium:22000, month:'March', holder:'Both', nominee:''}
+  ],
+  nominees: [
+    {id:'n1', asset:'Investments and savings (Nagendra)', nominee:'Renuka', relation:'Spouse', contact:''},
+    {id:'n2', asset:'Term life policy', nominee:'Renuka', relation:'Spouse', contact:''}
+  ],
+  docs: [
+    {id:'o1', name:'Term life policy', where:'Google Drive > Family > Insurance', link:''},
+    {id:'o2', name:'Health policy', where:'Google Drive > Family > Insurance', link:''},
+    {id:'o3', name:'Investment statements', where:'Google Drive > Family > Investments', link:''}
+  ],
+  goals: [
+    {id:'g1', name:'Child education', target:2500000, saved:800000, year:2035},
+    {id:'g2', name:'Home down payment', target:4000000, saved:1200000, year:2029}
+  ],
+  dues: [],
+  done: []
+};
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+/* Makes sure every list exists. A backup from an older version gets empty lists, never sample data. */
+function normalize(s){
+  const out = Object.assign({}, s || {});
+  if(!Array.isArray(out.people)) out.people = clone(DEFAULT.people);
+  if(!out.targets || typeof out.targets !== 'object') out.targets = clone(DEFAULT.targets);
+  LIST_KEYS.forEach(k => { if(!Array.isArray(out[k])) out[k] = []; });
+  return out;
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && Array.isArray(s.holdings)) return normalize(s);
+  }catch(e){}
+  return clone(DEFAULT);
+}
+function save(){ state.savedAt = new Date().toISOString(); try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+let state = load();
+let tab = 'home';
+let person = 'Family';
+let importRows = [];
+let importPerson = null;
+let importPlatform = 'Zerodha';
+let efDraft = {};
+let resetArmed = false;
+
+/* ---------- preferences (theme and text size; kept apart from the data) ---------- */
+function prefs(){ try{ return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; }catch(e){ return {}; } }
+function setPref(k, v){ const p = prefs(); p[k] = v; try{ localStorage.setItem(PREF_KEY, JSON.stringify(p)); }catch(e){} applyPrefs(); }
+function applyPrefs(){
+  const p = prefs(), root = document.documentElement;
+  if(p.theme) root.dataset.theme = p.theme; else delete root.dataset.theme;
+  const f = SIZE[p.size || 'M'] || 1;
+  const app = document.querySelector('.app');
+  if(app) app.style.zoom = f;
+  document.documentElement.style.setProperty('--f', f);
+}
+function isDark(){
+  const t = document.documentElement.dataset.theme;
+  return t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function toggleTheme(){ setPref('theme', isDark() ? 'light' : 'dark'); render(); }
+
+/* ---------- formatting ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function inr(n){ return '₹' + new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(Math.round(n||0)); }
+function short(n){
+  n = Math.round(n||0);
+  const a = Math.abs(n);
+  let s;
+  if(a >= 1e7) s = (a/1e7).toFixed(2) + ' Cr';
+  else if(a >= 1e5) s = (a/1e5).toFixed(2) + ' L';
+  else s = new Intl.NumberFormat('en-IN').format(a);
+  return (n < 0 ? '-' : '') + '₹' + s;
+}
+function sign(n){ return n >= 0 ? '+' : ''; }
+function ordinal(n){ n = Number(n); const v = n % 100; const s = (v>=11 && v<=13) ? 'th' : (['th','st','nd','rd'][n%10] || 'th'); return n + s; }
+
+/* ---------- dates and upcoming payments ---------- */
+function today(){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function freqLabel(d){ return d.freq === 'monthly' ? 'Monthly' : d.freq === 'yearly' ? 'Yearly' : 'One time'; }
+
+function occurrences(d, from, to){
+  const res = [];
+  if(d.freq === 'once'){
+    const [y, m, dd] = (d.date || '').split('-').map(Number);
+    if(!y) return res;
+    const dt = new Date(y, m-1, dd);
+    if(dt >= from && dt <= to) res.push(dt);
+  } else if(d.freq === 'monthly'){
+    let y = from.getFullYear(), m = from.getMonth();
+    while(new Date(y, m, 1) <= to){
+      const dim = new Date(y, m+1, 0).getDate();
+      const dt = new Date(y, m, Math.min(d.day || 1, dim));
+      if(dt >= from && dt <= to) res.push(dt);
+      m++; if(m > 11){ m = 0; y++; }
+    }
+  } else if(d.freq === 'yearly'){
+    for(let y = from.getFullYear(); y <= to.getFullYear(); y++){
+      const dt = new Date(y, (d.month || 1) - 1, d.day || 1);
+      if(dt >= from && dt <= to) res.push(dt);
+    }
+  }
+  return res;
+}
+/* SIPs, PPF deposits and insurance premiums appear in Upcoming automatically. */
+function allDues(){
+  const sipDues = state.sips.map(s => ({id:'sip-'+s.id, title:s.name, amount:s.amount, freq:'monthly', day:s.day}));
+  const premDues = state.insurance.map(p => ({id:'ins-'+p.id, title:'Premium · ' + p.provider, amount:p.premium, freq:'yearly', month:(MONTHS.indexOf(p.month)+1) || 1, day:1}));
+  return [...state.dues, ...sipDues, ...premDues];
+}
+function dueItems(){
+  const from = today();
+  const to = new Date(from.getFullYear(), from.getMonth() + 6, from.getDate());
+  const out = [];
+  allDues().forEach(d => occurrences(d, from, to).forEach(dt => out.push({d, dt, key: d.id + '|' + iso(dt)})));
+  out.sort((a,b) => a.dt - b.dt);
+  return out;
+}
+function toggleDone(key){
+  const i = state.done.indexOf(key);
+  if(i >= 0) state.done.splice(i, 1); else state.done.push(key);
+}
+
+/* ---------- totals ---------- */
+function visible(){ return person === 'Family' ? state.holdings : state.holdings.filter(h => h.person === person); }
+function visibleLiab(){ return person === 'Family' ? state.liabilities : state.liabilities.filter(l => l.person === person); }
+function totals(list){
+  const t = {value:0, invested:0, gain:0, byClass:{}};
+  list.forEach(h => {
+    const v = Number(h.value)||0, i = Number(h.invested)||0;
+    t.value += v; t.invested += i;
+    t.byClass[h.cls] = (t.byClass[h.cls]||0) + v;
+  });
+  t.gain = t.value - t.invested;
+  return t;
+}
+function gainPct(t){ return t.invested ? (t.gain / t.invested * 100) : 0; }
+function sumOf(list, key){ return list.reduce((a,x) => a + (Number(x[key])||0), 0); }
+function monthlySpend(){ return sumOf(state.expenses, 'amount'); }
+function monthlySips(){ return sumOf(state.sips, 'amount'); }
+function lifeCover(){ return state.insurance.filter(p => p.type === 'Term Life').reduce((a,p) => a + (Number(p.sumAssured)||0), 0); }
+function healthCover(){ return state.insurance.filter(p => p.type === 'Health').reduce((a,p) => a + (Number(p.sumAssured)||0), 0); }
+/* Emergency fund: assets you tagged. Amount empty or 0 means the full value counts. */
+function efItems(){
+  return state.ef.map(e => {
+    const h = state.holdings.find(x => x.id === e.holdingId);
+    if(!h) return null;
+    const v = Number(h.value)||0, a = Number(e.amount)||0;
+    return {h, counted: a > 0 ? Math.min(a, v) : v};
+  }).filter(Boolean);
+}
+function efCounted(){ return efItems().reduce((a,x) => a + x.counted, 0); }
+function efMonths(){ const s = monthlySpend(); return s > 0 ? efCounted() / s : 0; }
+
+/* ---------- shared pieces ---------- */
+function seg(){
+  const opts = ['Family', ...state.people];
+  return '<div class="seg">' + opts.map(p => `<button class="${p===person?'on':''}" data-person="${esc(p)}">${esc(p)}</button>`).join('') + '</div>';
+}
+function header(title){
+  return `<div class="top"><div class="label">Family Vault</div><div class="title">${esc(title)}</div></div>`;
+}
+function dateChip(dt){ return `<div class="dchip"><b>${dt.getDate()}</b><span>${MON[dt.getMonth()]}</span></div>`; }
+
+/* ---------- Overview ---------- */
+function netWealthCard(){
+  const list = state.holdings, t = totals(list);
+  const loans = sumOf(state.liabilities, 'amount');
+  const net = t.value - loans;
+  return `<div class="card">
+    <div class="label">Net wealth · Family</div>
+    <div class="big" style="color:var(--up)">${short(net)}</div>
+    <div class="gain ${t.gain>=0?'up':'down'}">${sign(t.gain)}${short(t.gain)} (${gainPct(t).toFixed(1)}%) overall gain</div>
+    <div class="sub">Assets ${short(t.value)} − loans and cards ${short(loans)} · ${list.length} holdings</div>
+    <div class="sub">${state.savedAt ? 'Last saved ' + new Date(state.savedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : 'Sample figures for illustration'}</div>
+  </div>`;
+}
+function familyTiles(){
+  const months = efMonths();
+  const nomCount = state.nominees.length;
+  return `<div class="tiles">
+    <div class="tile"><div class="label">Life cover</div><b>${lifeCover() ? short(lifeCover()) : '—'}</b><div class="sub">Term insurance</div></div>
+    <div class="tile"><div class="label">Health cover</div><b>${healthCover() ? short(healthCover()) : '—'}</b><div class="sub">Family floater and others</div></div>
+    <div class="tile"><div class="label">Nominees</div><b>${nomCount}</b><div class="sub">Named for your assets</div></div>
+    <div class="tile"><div class="label">Documents</div><b>${state.docs.length}</b><div class="sub">Located in Google Drive</div></div>
+  </div>`;
+}
+
+function allocationCard(list, t){
+  const C = 2 * Math.PI * 52;
+  let acc = 0;
+  const segs = CLASSES.map(c => {
+    const f = t.value ? (t.byClass[c]||0) / t.value : 0;
+    const len = f * C;
+    const s = f > 0 ? `<circle cx="70" cy="70" r="52" fill="none" stroke="var(--c-${c})" stroke-width="16" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-acc*C}" transform="rotate(-90 70 70)"/>` : '';
+    acc += f;
+    return s;
+  }).join('');
+  const donut = `<svg viewBox="0 0 140 140" width="150" height="150" aria-hidden="true"><circle cx="70" cy="70" r="52" fill="none" stroke="var(--line)" stroke-width="16"/>${segs}<text x="70" y="75" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Mix</text></svg>`;
+  const rows = CLASSES.filter(c => (t.byClass[c]||0) > 0 || (state.targets[c]||0) > 0).map(c => {
+    const v = t.byClass[c]||0;
+    const a = t.value ? v / t.value * 100 : 0;
+    const tg = state.targets[c]||0;
+    return `<div class="row" style="cursor:default;padding:10px 0">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:var(--c-${c})"></span><span class="name">${c}</span></div>
+        <div class="bar"><i style="width:${a}%;background:var(--c-${c})"></i><span style="position:absolute;left:${tg}%;top:0;bottom:0;width:2px;background:var(--text);opacity:.7"></span></div>
+        <div class="sub">Target ${tg}%</div>
+      </div>
+      <div style="text-align:right;min-width:88px">
+        <div class="num">${short(v)}</div>
+        <div class="sub">${a.toFixed(1)}% actual</div>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div class="label">Allocation vs target</div>
+      <button class="link" data-act="edit-targets">Edit targets</button>
+    </div>
+    <div style="display:flex;justify-content:center;margin:6px 0 12px">${donut}</div>
+    ${rows || '<div class="empty">No holdings yet.</div>'}
+  </div>`;
+}
+
+function efCard(){
+  const items = efItems();
+  const counted = efCounted();
+  const spend = monthlySpend();
+  let big, line;
+  if(!items.length) { big = '—'; line = 'No assets tagged yet. Tap Manage to choose the ones you could use in an emergency.'; }
+  else if(!spend) { big = short(counted); line = 'Add your home expenses to see how many months this covers.'; }
+  else { big = efMonths().toFixed(1) + ' months'; line = `${short(counted)} from ${items.length} asset${items.length===1?'':'s'} · covers your spending of ${inr(spend)}/mo`; }
+  return `<div class="group-h"><b>Emergency fund</b><button class="link" data-act="ef-edit">Manage</button></div>
+    <div class="card"><div class="big" style="font-size:30px">${big}</div><div class="sub" style="line-height:1.5">${line}</div></div>`;
+}
+
+function spendCard(){
+  const rows = state.expenses.map(e => `<div class="row" data-act="edit-exp" data-id="${esc(e.id)}">
+      <div style="min-width:0"><div class="name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</div><div class="sub">${esc(e.category)}</div></div>
+      <div class="num">${inr(e.amount)}</div></div>`).join('');
+  return `<div class="group-h"><b>Home expenses</b><span class="muted" style="font-size:13px">${inr(monthlySpend())}/mo</span></div>
+    <div class="card" style="padding:4px 16px">${rows || '<div class="empty">No expenses yet.</div>'}
+      <div style="padding:10px 0 12px"><button class="link" data-act="add-exp">+ Add expense</button></div></div>`;
+}
+
+function sipCard(){
+  const rows = state.sips.map(s => `<div class="row" data-act="edit-sip" data-id="${esc(s.id)}">
+      <div style="min-width:0"><div class="name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</div><div class="sub">${esc(s.mtype)} · ${esc(s.heldBy)} · on the ${ordinal(s.day)}</div></div>
+      <div class="num">${inr(s.amount)}</div></div>`).join('');
+  return `<div class="group-h"><b>Monthly SIPs</b><span class="muted" style="font-size:13px">${inr(monthlySips())}/mo</span></div>
+    <div class="card" style="padding:4px 16px">${rows || '<div class="empty">No SIPs yet.</div>'}
+      <div style="padding:10px 0 12px"><button class="link" data-act="add-sip">+ Add SIP</button></div></div>`;
+}
+
+let showAllDue = false;
+function upcomingCard(){
+  const pending = dueItems().filter(x => !state.done.includes(x.key));
+  const items = showAllDue ? pending : pending.slice(0, 4);
+  const rows = items.length ? items.map(x => {
+      const done = state.done.includes(x.key);
+      const editable = x.d.id.startsWith('sip-') ? `data-act="edit-sip" data-id="${esc(x.d.id.slice(4))}"`
+        : x.d.id.startsWith('ins-') ? `data-act="edit-ins" data-id="${esc(x.d.id.slice(4))}"`
+        : `data-act="edit-d" data-id="${esc(x.d.id)}"`;
+      return `<div class="row">
+        <div style="display:flex;gap:12px;align-items:center;min-width:0" ${editable}>${dateChip(x.dt)}
+          <div style="min-width:0"><div class="name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.d.title)}</div><div class="sub">${inr(x.d.amount)} · ${freqLabel(x.d)}</div></div>
+        </div>
+        <button class="chk ${done?'on':''}" data-act="done" data-key="${esc(x.key)}" aria-label="Mark done">✓</button>
+      </div>`;
+    }).join('') : '<div class="empty">Nothing due in the next 6 months.</div>';
+  const more = `<div style="padding:10px 0 12px;display:flex;justify-content:space-between">
+      ${pending.length > 4 ? `<button class="link" data-act="due-all">${showAllDue ? 'Show fewer' : 'Show all ' + pending.length}</button>` : '<span></span>'}
+      <button class="link" data-act="add-d">+ Add reminder</button></div>`;
+  return `<div class="group-h"><b>Upcoming payments</b><span class="muted" style="font-size:13px">next 6 months</span></div>
+    <div class="card" style="padding:4px 16px">${rows}${more}</div>`;
+}
+
+function goalMini(g){
+  const p = g.target ? Math.min(100, g.saved / g.target * 100) : 0;
+  return `<div class="row" style="cursor:default;display:block">
+    <div style="display:flex;justify-content:space-between"><span class="name">${esc(g.name)}</span><span class="sub" style="margin:0">${p.toFixed(0)}%</span></div>
+    <div class="bar"><i style="width:${p}%"></i></div>
+  </div>`;
+}
+
+function renderHome(){
+  const list = state.holdings, t = totals(list);
+  return header('Home') +
+    netWealthCard() +
+    familyTiles() +
+    efCard() +
+    upcomingCard() +
+    goalsSection() +
+    allocationCard(list, t) +
+    spendCard();
+}
+
+/* ---------- Portfolio ---------- */
+function renderPortfolio(){
+  const list = visible(), t = totals(list);
+  let html = header('Portfolio') + seg() + '<div class="hint">Tap any holding, loan or SIP to edit it.</div>' +
+    `<div class="card">
+      <div class="label">Value · ${esc(person)}</div>
+      <div class="big" style="font-size:30px">${short(t.value)}</div>
+      <div class="gain ${t.gain>=0?'up':'down'}">${sign(t.gain)}${short(t.gain)} (${gainPct(t).toFixed(1)}%)</div>
+    </div>`;
+  CLASSES.forEach(c => {
+    const items = list.filter(h => h.cls === c);
+    if(!items.length) return;
+    const cv = t.byClass[c] || 0;
+    const share = t.value ? (cv / t.value * 100).toFixed(1) : '0.0';
+    html += `<div class="group-h"><b>${c}</b><span class="muted" style="font-size:13px">${short(cv)} · ${share}%</span></div>
+      <div class="card" style="padding:4px 16px">` +
+      items.map(h => {
+        const g = h.invested ? (h.value - h.invested) / h.invested * 100 : 0;
+        return `<div class="row" data-act="edit-h" data-id="${esc(h.id)}">
+          <div style="min-width:0"><div class="name">${esc(h.name)}</div><div class="sub">${esc(h.person)} · invested ${short(h.invested)}</div></div>
+          <div><div class="num">${short(h.value)}</div><span class="pill ${g>=0?'up':'down'}">${sign(g)}${g.toFixed(1)}%</span></div>
+        </div>`;
+      }).join('') + `</div>`;
+  });
+  if(!list.length) html += `<div class="card empty">No holdings for ${esc(person)} yet.</div>`;
+
+  html += sipCard();
+
+  const loans = visibleLiab();
+  html += `<div class="group-h"><b>Loans and cards</b><span class="muted" style="font-size:13px">${short(sumOf(loans,'amount'))} owed</span></div>
+    <div class="card" style="padding:4px 16px">` +
+    (loans.map(l => `<div class="row" data-act="edit-l" data-id="${esc(l.id)}">
+        <div style="min-width:0"><div class="name">${esc(l.name)}</div><div class="sub">${esc(l.person)}</div></div>
+        <div class="num">${inr(l.amount)}</div></div>`).join('') || '<div class="empty">No loans or cards.</div>') +
+    `<div style="padding:10px 0 12px"><button class="link" data-act="add-l">+ Add loan or card</button></div></div>`;
+
+  html += `<button class="btn" data-act="zerodha">Import from Zerodha (XLSX)</button>
+    <button class="btn primary" data-act="add-h">+ Add holding</button>`;
+  return html;
+}
+
+/* ---------- Goals (shown on Overview) ---------- */
+function goalsSection(){
+  const now = today();
+  const rows = state.goals.map(g => {
+    const p = g.target ? Math.min(100, g.saved / g.target * 100) : 0;
+    const left = Math.max(0, g.target - g.saved);
+    const months = (g.year - now.getFullYear()) * 12 + (11 - now.getMonth());
+    let need;
+    if(left <= 0) need = 'Goal reached';
+    else if(months < 1) need = `Target year ${g.year} has arrived`;
+    else need = `Needs ${inr(left / months)} a month to finish by Dec ${g.year}`;
+    return `<div class="row" data-act="edit-g" data-id="${esc(g.id)}" style="display:block">
+      <div style="display:flex;justify-content:space-between;gap:12px"><span class="name">${esc(g.name)}</span><span class="num">${short(g.saved)} of ${short(g.target)}</span></div>
+      <div class="bar"><i style="width:${p}%"></i></div>
+      <div class="sub">${p.toFixed(0)}% · ${need}</div>
+    </div>`;
+  }).join('');
+  return `<div class="group-h"><b>Goals</b><span class="muted" style="font-size:13px">tap to edit</span></div>
+    <div class="card" style="padding:4px 16px">${rows || '<div class="empty">No goals yet.</div>'}
+      <div style="padding:10px 0 12px"><button class="link" data-act="add-g">+ New goal</button></div></div>`;
+}
+
+/* ---------- Protect: insurance, nominees, document locations ---------- */
+function renderProtect(){
+  const ins = state.insurance.map(p => `<div class="row" data-act="edit-ins" data-id="${esc(p.id)}">
+      <div style="min-width:0"><div class="name">${esc(p.provider)} · ${esc(p.type)}</div>
+        <div class="sub">Policy ${esc(p.policyNo || '—')} · Held by ${esc(p.holder)}${p.nominee ? ' · Nominee ' + esc(p.nominee) : ''}</div>
+        <div class="sub">Renews ${esc(p.month)} · ${inr(p.premium)}/yr</div></div>
+      <div class="num">${short(p.sumAssured)}<div class="sub">cover</div></div></div>`).join('');
+  const noms = state.nominees.map(n => `<div class="row" data-act="edit-nom" data-id="${esc(n.id)}">
+      <div style="min-width:0"><div class="name">${esc(n.asset)}</div><div class="sub">Nominee: ${esc(n.nominee)}${n.relation ? ' · ' + esc(n.relation) : ''}${n.contact ? ' · ' + esc(n.contact) : ''}</div></div></div>`).join('');
+  const docs = state.docs.map(d => `<div class="row" data-act="edit-doc" data-id="${esc(d.id)}">
+      <div style="min-width:0"><div class="name">${esc(d.name)}</div><div class="sub" style="white-space:normal">${esc(d.where)}</div>
+        ${d.link ? `<a class="link" href="${esc(d.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open file</a>` : ''}</div></div>`).join('');
+  return header('Protect') + '<div class="hint">Tap any policy, nominee or document to edit it.</div>' +
+    `<div class="tiles">
+      <div class="tile"><div class="label">Life cover</div><b>${short(lifeCover())}</b></div>
+      <div class="tile"><div class="label">Health cover</div><b>${short(healthCover())}</b></div>
+    </div>` +
+    `<div class="group-h"><b>Insurance</b></div>
+     <div class="card" style="padding:4px 16px">${ins || '<div class="empty">No policies yet.</div>'}
+       <div style="padding:10px 0 12px"><button class="link" data-act="add-ins">+ Add policy</button></div></div>` +
+    `<div class="group-h"><b>Nominees</b></div>
+     <div class="card" style="padding:4px 16px">${noms || '<div class="empty">No nominees yet.</div>'}
+       <div style="padding:10px 0 12px"><button class="link" data-act="add-nom">+ Add nominee</button></div></div>` +
+    `<div class="group-h"><b>Documents in Google Drive</b></div>
+     <div class="card" style="padding:4px 16px">${docs || '<div class="empty">No documents listed.</div>'}
+       <div style="padding:10px 0 12px"><button class="link" data-act="add-doc">+ Add document location</button></div></div>` +
+    `<p class="foot">Keep the actual files in Google Drive. Here, record where each one is, so your spouse can find it quickly.</p>`;
+}
+
+/* ---------- Settings ---------- */
+function renderSettings(){
+  const dark = isDark();
+  const size = prefs().size || 'M';
+  return header('Settings') +
+    `<div class="group-h"><b>Appearance</b></div>
+     <div class="card" style="padding:4px 16px">
+       <div class="row" style="cursor:default"><div><div class="name">Dark mode</div><div class="sub">Off uses a light background</div></div>
+         <button class="tg ${dark?'on':''}" data-act="theme" aria-label="Dark mode"></button></div>
+       <div class="row" style="cursor:default;display:block"><div class="name" style="margin-bottom:6px">Text size</div>
+         <div class="seg" style="margin:0">${['S','M','L','XL'].map(s => `<button class="${s===size?'on':''}" data-act="size" data-size="${s}">${s}</button>`).join('')}</div></div>
+     </div>
+     <div class="group-h"><b>Data</b></div>
+     <div class="card" style="padding:4px 16px">
+       <div class="row" data-act="bk-export"><div><div class="name">Export backup</div><div class="sub">Save all your data to a file</div></div><span class="link">Export</span></div>
+       <div class="row" data-act="bk-import"><div><div class="name">Import backup</div><div class="sub">Restore from a file or pasted text</div></div><span class="link">Import</span></div>
+       <div class="row" data-act="reset"><div><div class="name down">${resetArmed ? 'Tap again to confirm' : 'Reset sample data'}</div><div class="sub">Replaces everything on this device</div></div></div>
+     </div>
+     <p class="foot">Your data is saved only in this browser, so keep a backup file.</p>`;
+}
+
+const VIEWS = {home: renderHome, portfolio: renderPortfolio, protect: renderProtect, settings: renderSettings};
+function render(){
+  document.getElementById('view').innerHTML = VIEWS[tab]();
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+}
+
+/* ---------- forms (bottom sheet) ---------- */
+function holdFields(){ return [
+  {key:'name', label:'Name', type:'text', required:true},
+  {key:'cls', label:'Asset class', type:'select', options:CLASSES},
+  {key:'person', label:'Held by', type:'select', options:state.people},
+  {key:'value', label:'Current value (₹)', type:'number'},
+  {key:'invested', label:'Amount invested (₹)', type:'number'}
+]; }
+function goalFields(){ return [
+  {key:'name', label:'Goal', type:'text', required:true},
+  {key:'target', label:'Target (₹)', type:'number'},
+  {key:'saved', label:'Saved so far (₹)', type:'number'},
+  {key:'year', label:'Target year', type:'number'}
+]; }
+function dueFields(){ return [
+  {key:'title', label:'Title', type:'text', required:true},
+  {key:'amount', label:'Amount (₹)', type:'number'},
+  {key:'freq', label:'Repeats', type:'select', options:['monthly','yearly','once']},
+  {key:'day', label:'Day of month', type:'number'},
+  {key:'month', label:'Month (yearly only)', type:'number'},
+  {key:'date', label:'Date (one time only)', type:'date'}
+]; }
+function expFields(){ return [
+  {key:'name', label:'Expense', type:'text', required:true},
+  {key:'amount', label:'Monthly amount (₹)', type:'number'},
+  {key:'category', label:'Category', type:'select', options:['Housing','Food','Kids','Utilities','Transport','Health','Lifestyle','Other']}
+]; }
+function sipFields(){ return [
+  {key:'name', label:'Fund or account', type:'text', required:true},
+  {key:'amount', label:'Monthly amount (₹)', type:'number'},
+  {key:'mtype', label:'Type', type:'select', options:['SIP','PPF','RD','NPS','Gold','Other']},
+  {key:'heldBy', label:'Held by', type:'select', options:state.people},
+  {key:'day', label:'Day of month (1–28)', type:'number'}
+]; }
+function insFields(){ return [
+  {key:'type', label:'Policy type', type:'select', options:['Term Life','Health','Motor','Home','Personal Accident','Other']},
+  {key:'provider', label:'Insurer', type:'text', required:true},
+  {key:'policyNo', label:'Policy number', type:'text'},
+  {key:'sumAssured', label:'Sum assured (₹)', type:'number'},
+  {key:'premium', label:'Premium per year (₹)', type:'number'},
+  {key:'month', label:'Renewal month', type:'select', options:MONTHS},
+  {key:'holder', label:'Policy holder', type:'select', options:[...state.people, 'Both']},
+  {key:'nominee', label:'Nominee', type:'text'}
+]; }
+function nomFields(){ return [
+  {key:'asset', label:'For which asset or policy', type:'text', required:true},
+  {key:'nominee', label:'Nominee name', type:'text', required:true},
+  {key:'relation', label:'Relationship', type:'text'},
+  {key:'contact', label:'Contact number', type:'text'}
+]; }
+function docFields(){ return [
+  {key:'name', label:'Document', type:'text', required:true},
+  {key:'where', label:'Google Drive path (e.g. Google Drive > Family > Insurance)', type:'text', required:true},
+  {key:'link', label:'Drive link (optional)', type:'text'}
+]; }
+function loanFields(){ return [
+  {key:'name', label:'Loan or card', type:'text', required:true},
+  {key:'person', label:'Held by', type:'select', options:state.people},
+  {key:'amount', label:'Amount outstanding (₹)', type:'number'}
+]; }
+function targetFields(){ return CLASSES.map(c => ({key:c, label:c + ' (%)', type:'number'})); }
+function targetError(d){
+  const total = CLASSES.reduce((a,c) => a + (Number(d[c])||0), 0);
+  return total === 100 ? '' : `Targets add up to ${total}%. They must total 100%.`;
+}
+
+function closeSheet(){ document.getElementById('wrap').classList.remove('open'); }
+
+function openForm(title, fields, values, onSave, onDelete, validate){
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `<div class="label" style="margin-bottom:14px">${esc(title)}</div>` +
+    fields.map(f => {
+      const v = values[f.key] ?? '';
+      if(f.type === 'select'){
+        return `<div class="field"><label>${esc(f.label)}</label><select name="${f.key}">${f.options.map(o => `<option ${String(v)===String(o)?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+      }
+      return `<div class="field"><label>${esc(f.label)}</label><input name="${f.key}" type="${f.type||'text'}" value="${esc(v)}"></div>`;
+    }).join('') +
+    `<div id="f-err" style="color:var(--down);font-size:13px;margin:-2px 0 10px"></div>` +
+    `<button class="btn primary" id="f-save">Save</button>` +
+    (onDelete ? `<button class="btn danger" id="f-del">Delete</button>` : '') +
+    `<button class="btn ghost" id="f-cancel">Cancel</button>`;
+  document.getElementById('wrap').classList.add('open');
+  document.getElementById('f-cancel').onclick = closeSheet;
+  document.getElementById('f-save').onclick = () => {
+    const data = {}; let ok = true;
+    fields.forEach(f => {
+      const raw = sheet.querySelector(`[name="${f.key}"]`).value;
+      const val = f.type === 'number' ? (Number(raw) || 0) : String(raw).trim();
+      data[f.key] = val;
+      if(f.required && val === '') ok = false;
+    });
+    if(!ok) return;
+    if(validate){
+      const msg = validate(data);
+      if(msg){ document.getElementById('f-err').textContent = msg; return; }
+    }
+    closeSheet(); onSave(data); save(); render();
+  };
+  if(onDelete){
+    let armed = false;
+    document.getElementById('f-del').onclick = e => {
+      const b = e.currentTarget;
+      if(!armed){ armed = true; b.textContent = 'Tap again to delete'; return; }
+      closeSheet(); onDelete(); save(); render();
+    };
+  }
+}
+
+/* Emergency fund: pick the assets and optionally how much of each counts */
+function openEF(){
+  efDraft = {};
+  state.ef.forEach(e => efDraft[e.holdingId] = {on:true, amt: e.amount || ''});
+  renderEF();
+  document.getElementById('wrap').classList.add('open');
+}
+function readEFInputs(){
+  state.holdings.forEach(h => {
+    const inp = document.querySelector(`#sheet [name="ef-${h.id}"]`);
+    if(inp && efDraft[h.id]) efDraft[h.id].amt = inp.value;
+  });
+}
+function renderEF(){
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `<div class="label" style="margin-bottom:6px">Emergency fund</div>
+    <div class="sub" style="margin:0 0 12px;line-height:1.5">Tick the assets you could use in an emergency. Leave the amount empty to count the full value.</div>
+    <div class="card" style="padding:4px 14px;margin-bottom:12px">` +
+    state.holdings.map(h => {
+      const d = efDraft[h.id] || {on:false, amt:''};
+      return `<div class="row" style="cursor:default">
+        <span class="chkbox ${d.on?'on':''}" data-act="ef-toggle" data-id="${esc(h.id)}" style="cursor:pointer">${d.on?'✓':''}</span>
+        <div style="flex:1;min-width:0"><div class="name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.name)}</div><div class="sub">${esc(h.person)} · ${short(h.value)}</div></div>
+        ${d.on ? `<input name="ef-${esc(h.id)}" type="number" inputmode="decimal" placeholder="All" value="${esc(d.amt)}" style="width:96px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:inherit">` : ''}
+      </div>`;
+    }).join('') + `</div>
+    <button class="btn primary" data-act="ef-save">Save</button>
+    <button class="btn ghost" id="f-cancel">Cancel</button>`;
+  document.getElementById('f-cancel').onclick = closeSheet;
+}
+
+/* Backup: export shows the text too, because some browsers block file downloads inside a preview */
+function exportBackup(){
+  const txt = JSON.stringify(state, null, 2);
+  try{
+    const blob = new Blob([txt], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'familyvault-backup-' + iso(today()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }catch(e){}
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `<div class="label" style="margin-bottom:6px">Backup</div>
+    <div class="sub" style="margin:0 0 12px;line-height:1.5">Keep this safe. If the file did not download, copy the text below into a note. Import it later to restore everything.</div>
+    <div class="field"><textarea id="bk-out" rows="8" readonly>${esc(txt)}</textarea></div>
+    <button class="btn primary" data-act="bk-copy">Copy text</button>
+    <button class="btn ghost" id="f-cancel">Done</button>`;
+  document.getElementById('f-cancel').onclick = closeSheet;
+  document.getElementById('wrap').classList.add('open');
+}
+function openBackupImport(){
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `<div class="label" style="margin-bottom:6px">Import backup</div>
+    <div class="sub" style="margin:0 0 12px;line-height:1.5">Restoring replaces everything currently on this device.</div>
+    <button class="btn" data-act="bk-pick">Choose backup file</button>
+    <div class="field" style="margin-top:12px"><label>Or paste backup text</label><textarea id="bk-text" rows="6" placeholder="Paste the text from an exported backup"></textarea></div>
+    <button class="btn primary" data-act="bk-restore">Restore</button>
+    <button class="btn ghost" id="f-cancel">Cancel</button>`;
+  document.getElementById('f-cancel').onclick = closeSheet;
+  document.getElementById('wrap').classList.add('open');
+}
+function restoreBackup(text){
+  let parsed;
+  try{ parsed = JSON.parse(text); }catch(e){ toast('That is not a valid backup'); return; }
+  if(!parsed || !Array.isArray(parsed.holdings)){ toast('That is not a Family Vault backup'); return; }
+  state = normalize(parsed);
+  save(); closeSheet(); render();
+  toast('Backup restored');
+}
+
+/* ---------- Zerodha (Kite) import ---------- */
+const FUND_STYLE_TO_CLASS = {Index:'Equity', Active:'Equity', Hybrid:'Hybrid', Debt:'Debt', Gold:'Gold'};
+function guessFundStyle(name){
+  const n = (name||'').toLowerCase();
+  if(/gold/.test(n)) return 'Gold';
+  if(/hybrid|balanced|dynamic asset|arbitrage|equity savings|multi.?asset/.test(n)) return 'Hybrid';
+  if(/debt|liquid|gilt|bond|overnight|money market|short duration|credit risk|ultra short|low duration/.test(n)) return 'Debt';
+  if(/index|nifty|sensex|next 50|midcap 150|nasdaq|s&p/.test(n)) return 'Index';
+  return 'Active';
+}
+function kiteClassify(name, typeRaw){
+  const n = (name||'').toLowerCase();
+  const isETF = typeRaw === 'etf' || /bees$|-e$/.test(n) || /^(goldbees|mon100|mafang|mom100|masptop50|hngsngbees)/.test(n);
+  if(!isETF) return FUND_STYLE_TO_CLASS[guessFundStyle(name)] || 'Equity';
+  if(/gold/.test(n)) return 'Gold';
+  if(/liquid|gilt|bond|debt/.test(n)) return 'Debt';
+  return 'Equity';
+}
+function kiteCleanName(raw){
+  if(!raw) return '';
+  return raw.trim()
+    .replace(/\s*-\s*(direct|regular|growth|idcw|dividend).*$/i,'')
+    .replace(/-E$/,'')
+    .replace(/\s+/g,' ')
+    .trim();
+}
+/* Matches "ICICI Prudential Nifty 50 Index Fund" with "ICICI Pru Nifty 50 Index" */
+const NOISE = new Set(['fund','direct','growth','plan','nifty','index','active']);
+function matchKey(name){
+  return String(name||'').toLowerCase().replace(/prudential/g,'pru').replace(/[^a-z0-9 ]/g,' ')
+    .split(/\s+/).filter(w => w && !NOISE.has(w)).sort().join(' ');
+}
+function parseKiteWorkbook(arrayBuffer){
+  const wb = XLSX.read(arrayBuffer, {type:'array'});
+  const results = [];
+  const seen = new Set();
+  const order = ['Mutual Funds','Equity', ...wb.SheetNames.filter(s => s!=='Mutual Funds' && s!=='Equity' && s!=='Combined')];
+  order.filter(s => wb.SheetNames.includes(s)).forEach(sheetName => {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header:1, defval:''});
+    let hdrIdx = -1, hdr = [];
+    for(let i=0; i<rows.length; i++){
+      const r = rows[i].map(c => (c+'').toLowerCase().trim());
+      if(r.some(c => c==='symbol' || c==='scheme' || c==='fund name')){ hdrIdx = i; hdr = r; break; }
+    }
+    if(hdrIdx < 0) return;
+    const col = (...kws) => { for(const kw of kws){ const i = hdr.findIndex(h => h===kw || h.includes(kw)); if(i>=0) return i; } return -1; };
+    const iName = col('symbol','scheme','fund name','instrument');
+    const iAvg  = col('average price','avg price','average cost','avg cost','purchase price');
+    const iNav  = col('previous closing price','last price','closing price','current price','nav','ltp','close price');
+    const iQty  = col('quantity available','quantity','qty','units');
+    const iType = col('instrument type','sector');
+    if(iName<0 || iQty<0) return;
+    for(let r=hdrIdx+1; r<rows.length; r++){
+      const row = rows[r];
+      const rawName = (row[iName]+'').trim();
+      if(!rawName || rawName==='-') continue;
+      if(/^(total|grand total|summary|invested value|present value|unrealized)/i.test(rawName)) continue;
+      const qty = parseFloat((row[iQty]+'').replace(/[,\s]/g,'')) || 0;
+      const avg = iAvg>=0 ? parseFloat((row[iAvg]+'').replace(/[₹,\s]/g,'')) || 0 : 0;
+      const nav = iNav>=0 ? parseFloat((row[iNav]+'').replace(/[₹,\s]/g,'')) || 0 : 0;
+      if(qty<=0) continue;
+      const name = kiteCleanName(rawName);
+      if(seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      const typeRaw = iType>=0 ? (row[iType]+'').toLowerCase() : '';
+      const invested = Math.round(qty*avg);
+      const value = nav>0 ? Math.round(qty*nav) : invested;
+      results.push({name, cls: kiteClassify(rawName, typeRaw), invested, value});
+    }
+  });
+  return results;
+}
+function openImport(){
+  importRows = [];
+  importPerson = state.people[0];
+  importPlatform = 'Zerodha';
+  renderImportSheet();
+  document.getElementById('wrap').classList.add('open');
+}
+function existingFor(name){
+  const key = matchKey(name);
+  return state.holdings.find(h => h.person === importPerson && matchKey(h.name) === key) || null;
+}
+function renderImportSheet(){
+  const sheet = document.getElementById('sheet');
+  const pick = importRows.length ? '' : `<div class="drop" data-act="iv-pick"><div style="font-weight:600;color:var(--text);margin-bottom:4px">Choose Zerodha XLSX file</div><div class="sub">Holdings export from Kite Console</div></div>`;
+  let list = '';
+  if(importRows.length){
+    const selected = importRows.filter(r => r.sel).length;
+    list = `<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px">
+        <span style="font-weight:600">${importRows.length} found · ${selected} selected</span>
+        <span><button class="link" data-act="iv-all" data-on="1">All</button> · <button class="link" data-act="iv-all" data-on="0">None</button></span>
+      </div>
+      <div class="card" style="padding:4px 14px;margin-bottom:12px">` +
+      importRows.map((r,i) => {
+        const ex = existingFor(r.name);
+        return `<div class="row" data-act="iv-toggle" data-i="${i}">
+          <span class="chkbox ${r.sel?'on':''}">${r.sel?'✓':''}</span>
+          <div style="flex:1;min-width:0"><div class="name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</div>
+          <div class="sub">${esc(r.cls)} · ${short(r.value)}</div></div>
+          <span class="pill" style="margin:0">${ex ? 'Update' : 'New'}</span>
+        </div>`;
+      }).join('') + `</div>`;
+  }
+  const count = importRows.filter(r => r.sel).length;
+  sheet.innerHTML = `<div class="label" style="margin-bottom:6px">Import holdings</div>
+    <div class="sub" style="margin:0 0 14px;line-height:1.5">In Kite Console, go to Reports → Holdings and export as XLSX. Matching holdings get their value and invested amount updated. Nothing is deleted.</div>
+    <div class="field"><label>Held by</label><select id="iv-person">${state.people.map(p => `<option ${p===importPerson?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
+    <div class="field"><label>Platform</label><input id="iv-platform" value="${esc(importPlatform)}"></div>
+    ${pick}
+    ${list}
+    ${importRows.length ? `<button class="btn primary" data-act="iv-import" ${count?'':'disabled'}>Import ${count} holding${count===1?'':'s'}</button>` : ''}
+    ${importRows.length ? `<button class="btn" data-act="iv-pick">Choose a different file</button>` : ''}
+    <button class="btn ghost" id="f-cancel">Cancel</button>`;
+  document.getElementById('f-cancel').onclick = closeSheet;
+}
+function readImportFile(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      if(typeof XLSX === 'undefined') throw new Error('the spreadsheet reader did not load. Check your internet connection');
+      const rows = parseKiteWorkbook(e.target.result);
+      if(!rows.length){ toast('No holdings found in this file'); return; }
+      importRows = rows.map(r => Object.assign({sel:true}, r));
+      renderImportSheet();
+    }catch(err){
+      toast('Could not read file: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+function doImport(){
+  const platform = (document.getElementById('iv-platform')?.value || 'Zerodha').trim() || 'Zerodha';
+  const picked = importRows.filter(r => r.sel);
+  let added = 0, updated = 0;
+  picked.forEach(r => {
+    const ex = existingFor(r.name);
+    if(ex){
+      ex.cls = r.cls; ex.value = r.value; ex.invested = r.invested; ex.platform = platform;
+      updated++;
+    } else {
+      state.holdings.push({id:'h'+Date.now()+Math.random().toString(36).slice(2,6), name:r.name, cls:r.cls, person:importPerson, value:r.value, invested:r.invested, platform});
+      added++;
+    }
+  });
+  save(); closeSheet(); render();
+  const parts = [];
+  if(added) parts.push(added + ' added');
+  if(updated) parts.push(updated + ' updated');
+  toast('✓ ' + (parts.join(', ') || 'Nothing to import'));
+}
+
+function toast(msg){
+  let t = document.getElementById('toast');
+  if(!t){ t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* Shows the add or edit form for one list item. Used for every list on Protect and Portfolio. */
+function editItem(list, id, fields, title, label, prefix){
+  const item = state[list].find(x => x.id === id); if(!item) return;
+  openForm('Edit ' + label, fields(), item,
+    d => Object.assign(item, d),
+    () => { state[list] = state[list].filter(x => x.id !== item.id); });
+}
+function addItem(list, fields, defaults, prefix, label){
+  openForm('New ' + label, fields(), defaults,
+    d => state[list].push(Object.assign({id: prefix + Date.now()}, d)));
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act],[data-tab],[data-person]');
+  if(!el) return;
+  if(el.dataset.tab){ tab = el.dataset.tab; resetArmed = false; render(); window.scrollTo(0,0); return; }
+  if(el.dataset.person){ person = el.dataset.person; render(); return; }
+  const a = el.dataset.act, id = el.dataset.id;
+
+  if(a === 'edit-targets') return openForm('Target mix', targetFields(), state.targets,
+    d => { CLASSES.forEach(c => state.targets[c] = Number(d[c]) || 0); },
+    null, targetError);
+  if(a === 'reset'){
+    if(!resetArmed){ resetArmed = true; render(); return; }
+    resetArmed = false; state = clone(DEFAULT); save(); closeSheet(); render(); toast('Sample data restored'); return;
+  }
+  if(a === 'done'){ toggleDone(el.dataset.key); save(); render(); return; }
+  if(a === 'due-all'){ showAllDue = !showAllDue; render(); return; }
+
+  if(a === 'zerodha') return openImport();
+  if(a === 'iv-pick') return document.getElementById('iv-file').click();
+  if(a === 'iv-toggle'){ const r = importRows[Number(el.dataset.i)]; if(r){ r.sel = !r.sel; renderImportSheet(); } return; }
+  if(a === 'iv-all'){ importRows.forEach(r => r.sel = el.dataset.on === '1'); renderImportSheet(); return; }
+  if(a === 'iv-import') return doImport();
+
+  if(a === 'ef-edit') return openEF();
+  if(a === 'ef-toggle'){ readEFInputs(); const d = efDraft[id] || {on:false, amt:''}; d.on = !d.on; efDraft[id] = d; renderEF(); return; }
+  if(a === 'ef-save'){
+    readEFInputs();
+    state.ef = Object.keys(efDraft).filter(k => efDraft[k].on).map(k => ({holdingId:k, amount:Number(efDraft[k].amt)||0}));
+    closeSheet(); save(); render(); return;
+  }
+
+  if(a === 'add-h') return openForm('New holding', holdFields(),
+    {cls:'Equity', person:state.people[0], value:'', invested:''},
+    d => state.holdings.push(Object.assign({id:'h'+Date.now()}, d)));
+  if(a === 'edit-h') return editItem('holdings', id, holdFields, '', 'holding');
+
+  if(a === 'add-g') return openForm('New goal', goalFields(), {name:'', target:'', saved:'', year:''},
+    d => state.goals.push(Object.assign({id:'g'+Date.now()}, d)));
+  if(a === 'edit-g') return editItem('goals', id, goalFields, '', 'goal');
+
+  if(a === 'add-d') return openForm('New reminder', dueFields(), {freq:'monthly', day:1, month:1, date:''},
+    d => state.dues.push(Object.assign({id:'d'+Date.now()}, d)));
+  if(a === 'edit-d') return editItem('dues', id, dueFields, '', 'reminder');
+
+  if(a === 'add-exp') return addItem('expenses', expFields, {category:'Other'}, 'e', 'expense');
+  if(a === 'edit-exp') return editItem('expenses', id, expFields, '', 'expense');
+  if(a === 'add-sip') return addItem('sips', sipFields, {mtype:'SIP', heldBy:state.people[0], day:5}, 's', 'SIP');
+  if(a === 'edit-sip') return editItem('sips', id, sipFields, '', 'SIP');
+
+  if(a === 'add-l') return addItem('liabilities', loanFields, {person:state.people[0], amount:''}, 'l', 'loan or card');
+  if(a === 'edit-l') return editItem('liabilities', id, loanFields, '', 'loan or card');
+
+  if(a === 'add-ins') return addItem('insurance', insFields, {type:'Term Life', month:'June', holder:state.people[0], sumAssured:'', premium:''}, 'i', 'policy');
+  if(a === 'edit-ins') return editItem('insurance', id, insFields, '', 'policy');
+  if(a === 'add-nom') return addItem('nominees', nomFields, {relation:'Spouse'}, 'n', 'nominee');
+  if(a === 'edit-nom') return editItem('nominees', id, nomFields, '', 'nominee');
+  if(a === 'add-doc') return addItem('docs', docFields, {where:'Google Drive > Family > '}, 'o', 'document location');
+  if(a === 'edit-doc') return editItem('docs', id, docFields, '', 'document location');
+
+  if(a === 'theme') return toggleTheme();
+  if(a === 'size'){ setPref('size', el.dataset.size); render(); return; }
+  if(a === 'bk-export') return exportBackup();
+  if(a === 'bk-import') return openBackupImport();
+  if(a === 'bk-pick') return document.getElementById('bk-file').click();
+  if(a === 'bk-copy'){
+    const ta = document.getElementById('bk-out');
+    ta.focus(); ta.select();
+    let ok = false;
+    try{ ok = document.execCommand('copy'); }catch(err){}
+    toast(ok ? 'Copied' : 'Select the text and copy it');
+    return;
+  }
+  if(a === 'bk-restore') return restoreBackup(document.getElementById('bk-text').value);
+});
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.id === 'iv-file' && t.files && t.files[0]) readImportFile(t.files[0]);
+  if(t.id === 'iv-person'){ importPerson = t.value; renderImportSheet(); }
+  if(t.id === 'bk-file' && t.files && t.files[0]){
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const box = document.getElementById('bk-text');
+      if(box) box.value = ev.target.result;
+      toast('File loaded. Tap Restore to continue');
+    };
+    reader.readAsText(t.files[0]);
+  }
+});
+document.addEventListener('input', e => {
+  if(e.target.id === 'iv-platform') importPlatform = e.target.value;
+});
+document.getElementById('wrap').addEventListener('click', e => { if(e.target.id === 'wrap') closeSheet(); });
+
+applyPrefs();
+render();
+</script>
+</body>
+</html>
