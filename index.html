@@ -210,6 +210,10 @@ textarea.fi{resize:vertical;min-height:64px;font-family:'Inter',sans-serif}
 .home-select option{background:var(--surface);color:var(--text1)}
 .home-select-caret{position:absolute;right:16px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--text3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .group-head{font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:6px 2px 8px}
+details.stack-d>summary{list-style:none}
+details.stack-d>summary::-webkit-details-marker{display:none}
+details.stack-d>summary .chevron-right{transition:transform .2s}
+details.stack-d[open]>summary .chevron-right{transform:rotate(90deg)}
 </style>
 </head>
 <body>
@@ -490,6 +494,21 @@ function toast(msg){
 /* ===================== SECTION SCHEMAS ===================== */
 const ICONS={
   invest:'<path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/>',
+  cart:'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 002 1.6h9.7a2 2 0 002-1.6L23 6H6"/>',
+  car:'<path d="M5 17h14"/><path d="M3 11l2-6h14l2 6v6H3z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"/>',
+  bolt:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  star:'<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
+  index:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 18l9 5 9-5"/>',
+  sliders:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+  pie:'<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+  doc:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
+  coins:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/>',
+  pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  pillars:'<path d="M3 21h18"/><path d="M5 21V10M10 21V10M14 21V10M19 21V10"/><path d="M12 3l9 5H3z"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  wallet:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/>',
   shield:'<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   bank:'<line x1="3" y1="21" x2="21" y2="21"/><line x1="5" y1="21" x2="5" y2="10"/><line x1="9" y1="21" x2="9" y2="10"/><line x1="15" y1="21" x2="15" y2="10"/><line x1="19" y1="21" x2="19" y2="10"/><polygon points="12 3 21 8 3 8"/>',
@@ -529,12 +548,158 @@ function efSummaryBoxes(items){
     <div style="${box}"><span style="${lbl}">Covers</span><span style="${val}">${efMonthsText(total)}</span></div>`;
 }
 
+/* ===================== ASSET ALLOCATION ===================== */
+const ASSET_CLASSES=['Equity','Hybrid','Debt','Gold','Cash','Other'];
+/* Monochrome grey tones so the allocation matches the app's icon style. Brighter = higher in the list. */
+const ASSET_CLASS_COLOR={Equity:'#f4f4f5',Hybrid:'#d4d4d8',Debt:'#a1a1aa',Gold:'#71717a',Cash:'#6b6b76',Other:'#52525b'};
+const FUND_STYLES=['Index','Active','Hybrid','Debt','Gold'];
+const FUND_STYLE_TO_CLASS={Index:'Equity',Active:'Equity',Hybrid:'Hybrid',Debt:'Debt',Gold:'Gold'};
+const ITYPE_TO_CLASS={'Stocks':'Equity','US Equity':'Equity','ETF':'Equity','Gold':'Gold','EPF':'Debt','PPF':'Debt','NPS':'Debt','Fixed Deposit':'Debt','Recurring Deposit':'Debt','Savings Account':'Cash','Real Estate':'Other','Other':'Other'};
+const allocOpen={};
+
+/* Guess a mutual fund's style from its name (used when no Fund Style is set) */
+function guessFundStyle(name){
+  const n=(name||'').toLowerCase();
+  if(/gold/.test(n)) return 'Gold';
+  if(/hybrid|balanced|dynamic asset|arbitrage|equity savings|multi.?asset/.test(n)) return 'Hybrid';
+  if(/debt|liquid|gilt|bond|overnight|money market|short duration|credit risk|ultra short|low duration/.test(n)) return 'Debt';
+  if(/index|nifty|sensex|next 50|midcap 150|nasdaq|s&p/.test(n)) return 'Index';
+  return 'Active';
+}
+
+/* Works out {cls, style, sub} for one asset. Saved values win; otherwise we guess from Type and name. */
+function classifyInvestment(i){
+  const t=i.itype||'';
+  if(!t && !ASSET_CLASSES.includes(i.assetClass)) return {cls:'',style:'',sub:''};
+  const n=(i.name||'').toLowerCase();
+  let style='', cls;
+  if(t==='Mutual Fund'){
+    style=FUND_STYLES.includes(i.subGroup)?i.subGroup:guessFundStyle(i.name);
+    cls=FUND_STYLE_TO_CLASS[style];
+  } else if(t==='ETF' && /gold/.test(n)){
+    cls='Gold';
+  } else {
+    cls=ITYPE_TO_CLASS[t]||'Other';
+  }
+  if(ASSET_CLASSES.includes(i.assetClass)) cls=i.assetClass;
+  const sub = t==='Mutual Fund' ? style+' Funds' : (t||'Other');
+  return {cls, style, sub};
+}
+
+/* Splits 100 into whole tenths that add up exactly (largest remainder method). */
+function allocationPcts(values,total){
+  const raw=values.map(v=>total>0?v/total*1000:0);
+  const base=raw.map(Math.floor);
+  const rem=1000-base.reduce((a,b)=>a+b,0);
+  raw.map((r,i)=>({i,f:r-base[i]})).sort((a,b)=>b.f-a.f).slice(0,rem).forEach(o=>base[o.i]++);
+  return base.map(b=>b/10);
+}
+
+/* Builds the allocation card: a colour bar, then one row per asset class (tap to see sub-groups). */
+function renderAllocationHTML(items){
+  const total=items.reduce((a,i)=>a+Number(i.value||0),0);
+  if(!total) return '';
+  const groups={};
+  ASSET_CLASSES.forEach(c=>groups[c]={amt:0,subs:{}});
+  items.forEach(i=>{
+    const v=Number(i.value||0);
+    if(!v) return;
+    const c=classifyInvestment(i);
+    const cls=groups[c.cls]?c.cls:'Other';
+    groups[cls].amt+=v;
+    groups[cls].subs[c.sub]=(groups[cls].subs[c.sub]||0)+v;
+  });
+  // Always show the four main classes; show Hybrid and Other only when they have money.
+  const shown=ASSET_CLASSES.filter(c=>groups[c].amt>0||['Equity','Debt','Gold','Cash'].includes(c));
+  const pcts=allocationPcts(shown.map(c=>groups[c].amt),total);
+  const rows=shown.map((c,k)=>{
+    const g=groups[c];
+    const subRows=Object.keys(g.subs).sort((a,b)=>g.subs[b]-g.subs[a]).map(s=>
+      `<div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--text2);padding:3px 0"><span>${esc(s)}</span><span>${fmtFull(g.subs[s])} · ${(g.subs[s]/total*100).toFixed(1)}%</span></div>`
+    ).join('');
+    return `<details class="stack-d" ${allocOpen[c]?'open':''} ontoggle="allocOpen['${c}']=this.open" style="border-top:1px solid var(--border)">
+      <summary style="display:flex;align-items:center;gap:8px;padding:9px 0;cursor:pointer;font-size:.84rem;color:var(--text1)">
+        ${assetIconHTML(CLASS_ICON[c])}
+        <span style="flex:1;font-weight:700">${c}</span>
+        <span style="color:var(--text1);font-weight:700">${fmtFull(g.amt)}</span>
+        <span style="font-weight:800;min-width:52px;text-align:right;color:var(--blue)">${pcts[k].toFixed(1)}%</span>
+        <svg class="chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </summary>
+      <div style="padding:0 0 8px 18px">${subRows}</div>
+    </details>`;
+  }).join('');
+  return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;margin-bottom:8px">
+    <div style="font-size:.62rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Asset Allocation</div>
+    ${rows}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:13px 2px 2px;margin-top:6px;border-top:1px solid var(--border)">
+      <span style="font-size:.86rem;font-weight:800;color:var(--text1);letter-spacing:.02em">TOTAL</span>
+      <span style="font-size:.9rem;font-weight:800;color:var(--green)">${fmtFull(total)}</span>
+    </div>
+  </div>`;
+}
+
+/* Groups the asset list into collapsible stacks by type (Index Funds, Debt Funds, Cash, ...). */
+const stackOpen={};
+function renderStacksHTML(list){
+  const secInv=SECTIONS.find(s=>s.key==='investments');
+  const total=list.reduce((a,i)=>a+Number(i.value||0),0);
+  const stacks={};
+  list.forEach(i=>{
+    const c=classifyInvestment(i);
+    const cls=ASSET_CLASSES.includes(c.cls)?c.cls:'Other';
+    if(!stacks[c.sub]) stacks[c.sub]={cls,sub:c.sub,items:[],amt:0};
+    stacks[c.sub].items.push(i);
+    stacks[c.sub].amt+=Number(i.value||0);
+  });
+  const ordered=Object.values(stacks).sort((a,b)=>
+    (ASSET_CLASSES.indexOf(a.cls)-ASSET_CLASSES.indexOf(b.cls))||(b.amt-a.amt));
+  return `<div style="font-size:.74rem;color:var(--text3);padding:0 2px 8px">Tap a group to see its assets</div>` + ordered.map(st=>{
+    const pct=total>0?(st.amt/total*100).toFixed(1):'0.0';
+    const n=st.items.length;
+    return `<details class="stack-d" ${stackOpen[st.sub]!==false?'open':''} ontoggle="stackOpen['${st.sub}']=this.open" style="margin-bottom:10px">
+      <summary style="display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-lg);font-size:.84rem;color:var(--text1)">
+        ${assetIconHTML(STACK_ICON[st.sub])}
+        <span style="flex:1"><b>${esc(st.sub)}</b> <span style="color:var(--text3);font-size:.74rem">· ${st.cls} · ${n} ${n===1?'item':'items'}</span></span>
+        <span style="color:var(--text1);font-weight:700">${fmtFull(st.amt)}</span>
+        <span style="font-weight:800;min-width:52px;text-align:right;color:var(--blue)">${pct}%</span>
+        <svg class="chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </summary>
+      <div class="row-list" style="margin-top:6px">${st.items.map(i=>renderItemRowHTML(secInv,i)).join('')}</div>
+    </details>`;
+  }).join('');
+}
+
+/* Asset allocation lives on the Stats tab, with its own Family / person filter. */
+let allocPerson='Family';
+function setAllocPerson(p){allocPerson=p;renderStats();}
+function allocCardHTML(){
+  const inv=S.investments;
+  const persons=[];
+  inv.forEach(i=>{const k=i.heldBy||'Unspecified';if(!persons.includes(k))persons.push(k)});
+  if(!inv.length) return '';
+  const sel=(allocPerson==='Family'||persons.includes(allocPerson))?allocPerson:'Family';
+  const list=sel==='Family'?inv:inv.filter(i=>(i.heldBy||'Unspecified')===sel);
+  const tabs=['Family',...persons];
+  const tabsHtml=`<div style="font-size:.62rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:0 0 6px">Filter by Person</div>
+    <div class="home-tabs person-tabs">${tabs.map(p=>`<button class="home-tab-btn${p===sel?' on':''}" onclick="setAllocPerson('${esc(p)}')">${esc(p)}</button>`).join('')}</div>`;
+  return `${tabsHtml}${renderAllocationHTML(list)}`;
+}
+
+/* Icon for each asset type (stacks) and each asset class (allocation rows). Monochrome, like the rest of the app. */
+const STACK_ICON={'Index Funds':'index','Active Funds':'sliders','Hybrid Funds':'pie','Debt Funds':'doc','Gold Funds':'coins','US Equity':'globe','ETF':'pulse','EPF':'pillars','PPF':'pillars','NPS':'person','Savings Account':'wallet','Fixed Deposit':'bank','Recurring Deposit':'bank','Stocks':'invest','Real Estate':'home','Other':'folder'};
+const CLASS_ICON={Equity:'invest',Hybrid:'pie',Debt:'doc',Gold:'coins',Cash:'wallet',Other:'folder'};
+function assetIconHTML(key){
+  return `<span class="row-icon" style="flex-shrink:0"><svg viewBox="0 0 24 24">${ICONS[key]||ICONS.folder}</svg></span>`;
+}
+
 const SECTIONS=[
   {key:'investments',title:'Assets',icon:'invest',singular:'Asset',
     sumField:'value',groupByHeldBy:'heldBy',
     fields:[
       {id:'name',label:'Name',type:'text',required:true,placeholder:'e.g. Nifty 50 Index Fund'},
       {id:'itype',label:'Type',type:'select',options:['Mutual Fund','ETF','Stocks','US Equity','Gold','EPF','PPF','NPS','Savings Account','Fixed Deposit','Recurring Deposit','Real Estate','Other']},
+      {id:'assetClass',label:'Asset Class (for allocation)',type:'select',options:ASSET_CLASSES},
+      {id:'subGroup',label:'Fund Style (Mutual Funds only)',type:'select',options:FUND_STYLES},
       {id:'heldBy',label:'Held By',type:'select',options:personOpts},
       {id:'platform',label:'Platform / Broker / Bank',type:'text',placeholder:'e.g. Zerodha, Coin, IDFC First Bank'},
       {id:'value',label:'Current Value / Balance (₹)',type:'number'},
@@ -742,6 +907,7 @@ function renderSectionHTML(sec){
   let rows='';
   let personTabsHtml='';
   let multiPerson=false;
+  let allocItems=items;
 
   if(!items.length){
     rows=`<div class="empty-row">No ${sec.title.toLowerCase()} added yet</div>`;
@@ -758,6 +924,7 @@ function renderSectionHTML(sec){
       const selected=secPersonFilter[sec.key]&&persons.includes(secPersonFilter[sec.key])?secPersonFilter[sec.key]:persons[0];
       secPersonFilter[sec.key]=selected;
       const selItems=map[selected];
+      allocItems=selItems;
       const selSubtotal=sec.sumField?selItems.reduce((a,i)=>a+Number(i[sec.sumField]||0),0):null;
       personTabsHtml=`<div style="font-size:.62rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:0 0 6px">Filter by Person</div><div class="home-tabs person-tabs" onclick="event.stopPropagation()">
         ${persons.map(p=>{
@@ -775,6 +942,8 @@ function renderSectionHTML(sec){
   }else{
     rows=items.map(i=>renderItemRowHTML(sec,i)).join('');
   }
+
+  if(sec.key==='investments'&&items.length) rows=renderStacksHTML(allocItems);
 
   return `<div class="sec-hdr${isOpen?' sticky-hdr':''}" onclick="toggleSection('${sec.key}')">
     <div class="sec-hdr-left">
@@ -795,7 +964,7 @@ function renderSectionHTML(sec){
     </div>`:''}
     ${sec.bodyExtra&&items.length?sec.bodyExtra(items):''}
     ${personTabsHtml}
-    <div class="row-list">${rows}</div>
+    ${sec.key==='investments'?`<div>${rows}</div>`:`<div class="row-list">${rows}</div>`}
     ${sec.key==='investments'?`<div class="add-row" style="margin-bottom:6px" onclick="event.stopPropagation();openImportInvestSheet()">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       Import from Zerodha (XLSX)
@@ -823,8 +992,14 @@ function resolveOptions(opts){return typeof opts==='function'?opts():opts}
 
 function openItemSheet(sectionKey,itemId){
   const sec=SECTIONS.find(s=>s.key===sectionKey);
-  const item=itemId?(S[sectionKey].find(x=>x.id===itemId)||{}):{};
+  let item=itemId?(S[sectionKey].find(x=>x.id===itemId)||{}):{};
   const isEdit=!!itemId;
+  if(sectionKey==='investments'){
+    item={...item};
+    const c=classifyInvestment(item);
+    if(!item.assetClass&&c.cls)item.assetClass=c.cls;
+    if(!item.subGroup&&c.style)item.subGroup=c.style;
+  }
   const fieldsHtml=sec.fields.map(f=>{
     const val=item[f.id]!=null?item[f.id]:'';
     if(f.type==='select'){
@@ -1574,13 +1749,13 @@ async function shareSummary(){
 }
 
 /* ===================== NAV ===================== */
-const INV_CATEGORY_EMOJI={'Indian Equity':'🇮🇳','US Equity':'🌎','Liquid Fund':'💧','Arbitrage Fund':'🛡️','Gold':'🪙','PPF':'🏦','NPS':'🏦','RD':'🏦','Other':'💰'};
-const EXP_CATEGORY_EMOJI={'Housing':'🏠','Food':'🍽️','Kids':'🧒','Utilities':'💡','Transport':'🚗','Health':'💊','Lifestyle':'🎉','Other':'📦'};
+const INV_CATEGORY_ICON={'Indian Equity':'invest','US Equity':'globe','Liquid Fund':'doc','Arbitrage Fund':'pie','Gold':'coins','PPF':'pillars','NPS':'person','RD':'bank','Other':'folder'};
+const EXP_CATEGORY_ICON={'Housing':'home','Food':'cart','Kids':'users','Utilities':'bolt','Transport':'car','Health':'heart','Lifestyle':'star','Other':'folder'};
 
-function statsTableHTML(rows,total,emojiMap){
+function statsTableHTML(rows,total,iconMap){
   if(!rows.length)return '<div class="empty-row">Nothing to show yet</div>';
   const body=rows.map((r,idx)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 2px;${idx<rows.length-1?'border-bottom:1px solid var(--border)':''}">
-      <span style="font-size:.86rem;color:var(--text1)">${emojiMap[r.label]||'💰'} ${esc(r.label)}</span>
+      <span style="display:flex;align-items:center;gap:10px;font-size:.86rem;color:var(--text1)">${assetIconHTML(iconMap[r.label]||'folder')} ${esc(r.label)}</span>
       <span style="font-size:.86rem;font-weight:700;color:var(--text1)">${fmtFull(r.amt)}</span>
     </div>`).join('');
   const totalRow=`<div style="display:flex;justify-content:space-between;align-items:center;padding:13px 2px 2px;margin-top:6px;border-top:1px solid var(--border)">
@@ -1613,9 +1788,10 @@ function renderStats(){
   const sipOpen=statsOpenState.sipTable!==false;
   const expOpen=statsOpenState.expTable!==false;
   root.innerHTML=`
+    ${allocCardHTML()}
     <div class="sec-hdr" onclick="toggleStatsCard('sipTable')">
       <div class="sec-hdr-left">
-        <div class="sec-hdr-title">📊 Monthly Investments</div>
+        <div class="sec-hdr-title"><span style="display:inline-flex;vertical-align:middle;margin-right:8px"><svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round">${ICONS.stats}</svg></span>Monthly Investments</div>
       </div>
       <div class="sec-hdr-right">
         <span class="sec-badge">${fmtFull(sipTotal)}/mo</span>
@@ -1623,12 +1799,12 @@ function renderStats(){
       </div>
     </div>
     <div class="sec-body ${sipOpen?'':'closed'}" style="margin-bottom:16px">
-      <div class="row-list" style="padding:6px 14px">${statsTableHTML(sipRows,sipTotal,INV_CATEGORY_EMOJI)}</div>
+      <div class="row-list" style="padding:6px 14px">${statsTableHTML(sipRows,sipTotal,INV_CATEGORY_ICON)}</div>
     </div>
 
     <div class="sec-hdr" onclick="toggleStatsCard('expTable')">
       <div class="sec-hdr-left">
-        <div class="sec-hdr-title">🧾 Monthly Expenses</div>
+        <div class="sec-hdr-title"><span style="display:inline-flex;vertical-align:middle;margin-right:8px"><svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round">${ICONS.cart}</svg></span>Monthly Expenses</div>
       </div>
       <div class="sec-hdr-right">
         <span class="sec-badge">${fmtFull(expTotal)}/mo</span>
@@ -1636,7 +1812,7 @@ function renderStats(){
       </div>
     </div>
     <div class="sec-body ${expOpen?'':'closed'}" style="margin-bottom:16px">
-      <div class="row-list" style="padding:6px 14px">${statsTableHTML(expRows,expTotal,EXP_CATEGORY_EMOJI)}</div>
+      <div class="row-list" style="padding:6px 14px">${statsTableHTML(expRows,expTotal,EXP_CATEGORY_ICON)}</div>
     </div>
 
     ${combined>0?`<div style="padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-lg);font-size:.82rem;color:var(--text2);line-height:1.5">
