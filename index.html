@@ -223,7 +223,26 @@ details.stack-d[open]>summary .chevron-right{transform:rotate(90deg)}
 .stk-amt{font-size:.9rem;font-weight:700;color:var(--text1);font-variant-numeric:tabular-nums}
 .stk-pct{font-size:.74rem;font-weight:800;color:var(--blue)}
 .stk-chev{width:12px;height:12px;stroke:var(--text3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;transition:transform .2s}
-details.stack-d[open] > .stk-head .stk-chev{transform:rotate(90deg)}
+details.stack-d[open] > summary .stk-chev{transform:rotate(90deg)}
+details.stack-d > summary{list-style:none;margin-bottom:0}
+details.stack-d > summary::-webkit-details-marker{display:none}
+details.stack-d[open] > summary{margin-bottom:8px}
+.flat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:0 16px}
+.flat-grp{border-bottom:1px solid var(--border)}
+.flat-grp:last-child{border-bottom:0}
+.flat-grp > summary.flat-hd{display:flex;align-items:center;gap:12px;padding:15px 0;cursor:pointer;list-style:none;margin-bottom:0}
+.flat-grp[open] > summary.flat-hd{margin-bottom:0}
+.flat-grp > summary.flat-hd::-webkit-details-marker{display:none}
+.flat-hd-main{flex:1;min-width:0}
+.flat-name{font-size:.95rem;font-weight:700;color:var(--text1)}
+.flat-meta{font-size:.74rem;color:var(--text3);margin-top:2px}
+.flat-amt{font-size:.92rem;font-weight:700;color:var(--text1);font-variant-numeric:tabular-nums;flex-shrink:0}
+.flat-items{padding:0 0 8px}
+.flat-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--border);cursor:pointer}
+.flat-item-main{flex:1;min-width:0}
+.flat-item-name{font-size:.88rem;color:var(--text1)}
+.flat-item-sub{font-size:.74rem;color:var(--text3);margin-top:2px}
+.flat-item-val{font-size:.88rem;font-weight:600;color:var(--text1);font-variant-numeric:tabular-nums;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -652,6 +671,7 @@ function renderAllocationHTML(items){
 const stackOpen={};
 /* Assets grouped simply: Mutual Funds, ETFs, Debt, Gold, Cash (plus Other only if used). */
 const GROUP_ORDER=['Mutual Funds','ETFs','Debt','Gold','Cash','Other'];
+const GROUP_ICON={'Mutual Funds':'index','ETFs':'globe','Debt':'pillars','Gold':'coins','Cash':'wallet','Other':'folder'};
 function groupOf(i){
   const c=classifyInvestment(i);
   if(c.cls==='Gold') return 'Gold';
@@ -669,18 +689,27 @@ function renderStacksHTML(list){
     const amt=items.reduce((a,i)=>a+Number(i.value||0),0);
     const rows=items.map(i=>{
       const c=classifyInvestment(i);
+      const type=(i.itype==='Mutual Fund'&&c.style)?c.style:(i.itype||'');
       const owner=i.heldBy||i.person||'';
-      const sub=[(i.itype==='Mutual Fund'&&c.style)?c.style:'', owner].filter(Boolean).join(' · ');
-      return `<div class="row-item tap" onclick="openItemSheet('investments','${i.id}')" style="padding:12px 14px">
-        <div class="row-body" style="min-width:0"><div class="row-title" style="white-space:normal">${esc(i.name)}</div><div class="row-sub">${esc(sub)}</div></div>
-        <div class="row-right"><span class="row-value">${fmtFull(i.value)}</span></div>
+      const sub=[type,owner].filter(Boolean).join(' · ');
+      const key=STACK_ICON[c.sub]||CLASS_ICON[c.cls]||'folder';
+      return `<div class="row-item tap" onclick="openItemSheet('investments','${i.id}')">
+        ${assetIconHTML(key)}
+        <div class="row-body"><div class="row-title">${esc(i.name)}</div><div class="row-sub">${esc(sub)}</div></div>
+        <div class="row-right"><span class="row-value">${fmtFull(i.value)}</span><svg class="chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
       </div>`;
     }).join('');
     return `<details class="stack-d" ${stackOpen[g]!==false?'open':''} ontoggle="stackOpen['${g}']=this.open" style="margin-bottom:10px">
-      <summary class="stk-head">
-        <span class="stk-main"><span class="stk-name">${esc(g)}</span><span class="stk-meta">${items.length} ${items.length===1?'item':'items'}</span></span>
-        <span class="stk-val"><span class="stk-amt">${fmtFull(amt)}</span></span>
-        <svg class="stk-chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <summary class="sec-hdr" style="margin-bottom:0">
+        <div class="sec-hdr-left">
+          <span class="sec-hdr-icon"><svg viewBox="0 0 24 24">${ICONS[GROUP_ICON[g]] || ICONS.folder}</svg></span>
+          <span class="sec-hdr-title">${esc(g)}</span>
+        </div>
+        <div class="sec-hdr-right">
+          <span class="row-value">${fmtFull(amt)}</span>
+          <span class="sec-badge">${items.length}</span>
+          <svg class="stk-chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
       </summary>
       <div class="row-list" style="margin-top:6px">${rows}</div>
     </details>`;
