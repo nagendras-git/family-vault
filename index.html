@@ -961,6 +961,8 @@ function renderSectionHTML(sec){
   }else if(sec.groupByHeldBy){
     const field=sec.groupByHeldBy;
     const persons=[]; const map={};
+    // Always offer the two family members, even if one has no entries yet
+    [S.profile.p1,S.profile.p2].filter(Boolean).forEach(p=>{ if(!map[p]){map[p]=[];persons.push(p);} });
     items.forEach(i=>{
       const key=i[field]||'Unspecified';
       if(!map[key]){map[key]=[];persons.push(key);}
@@ -982,7 +984,7 @@ function renderSectionHTML(sec){
         <span style="font-size:.72rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em">Total</span>
         <span style="font-size:.86rem;font-weight:800;color:var(--text1)">${fmtFull(selSubtotal)}${sec.sumSuffix||''}</span>
       </div>`:''}`;
-      rows=selItems.map(i=>renderItemRowHTML(sec,i)).join('');
+      rows=selItems.length?selItems.map(i=>renderItemRowHTML(sec,i)).join(''):`<div class="empty-row">No ${sec.title.toLowerCase()} for ${esc(selected)} yet</div>`;
     }else{
       rows=items.map(i=>renderItemRowHTML(sec,i)).join('');
     }
