@@ -214,6 +214,16 @@ details.stack-d>summary{list-style:none}
 details.stack-d>summary::-webkit-details-marker{display:none}
 details.stack-d>summary .chevron-right{transition:transform .2s}
 details.stack-d[open]>summary .chevron-right{transform:rotate(90deg)}
+.stk-head{display:flex;align-items:center;gap:12px;padding:16px 16px;cursor:pointer;list-style:none;background:transparent;border:1px solid var(--border);border-radius:var(--r-lg)}
+.stk-head::-webkit-details-marker{display:none}
+.stk-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.stk-name{font-size:.92rem;font-weight:700;color:var(--text1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stk-meta{font-size:.74rem;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stk-val{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;min-width:92px}
+.stk-amt{font-size:.9rem;font-weight:700;color:var(--text1);font-variant-numeric:tabular-nums}
+.stk-pct{font-size:.74rem;font-weight:800;color:var(--blue)}
+.stk-chev{width:12px;height:12px;stroke:var(--text3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;transition:transform .2s}
+details.stack-d[open] > .stk-head .stk-chev{transform:rotate(90deg)}
 </style>
 </head>
 <body>
@@ -640,31 +650,39 @@ function renderAllocationHTML(items){
 
 /* Groups the asset list into collapsible stacks by type (Index Funds, Debt Funds, Cash, ...). */
 const stackOpen={};
+/* Assets grouped simply: Mutual Funds, ETFs, Debt, Gold, Cash (plus Other only if used). */
+const GROUP_ORDER=['Mutual Funds','ETFs','Debt','Gold','Cash','Other'];
+function groupOf(i){
+  const c=classifyInvestment(i);
+  if(c.cls==='Gold') return 'Gold';
+  if(c.cls==='Cash') return 'Cash';
+  if(c.cls==='Debt') return 'Debt';
+  if(i.itype==='Mutual Fund') return 'Mutual Funds';
+  if(i.itype==='ETF'||i.itype==='US Equity'||i.itype==='Stocks') return 'ETFs';
+  return 'Other';
+}
 function renderStacksHTML(list){
-  const secInv=SECTIONS.find(s=>s.key==='investments');
-  const total=list.reduce((a,i)=>a+Number(i.value||0),0);
-  const stacks={};
-  list.forEach(i=>{
-    const c=classifyInvestment(i);
-    const cls=ASSET_CLASSES.includes(c.cls)?c.cls:'Other';
-    if(!stacks[c.sub]) stacks[c.sub]={cls,sub:c.sub,items:[],amt:0};
-    stacks[c.sub].items.push(i);
-    stacks[c.sub].amt+=Number(i.value||0);
-  });
-  const ordered=Object.values(stacks).sort((a,b)=>
-    (ASSET_CLASSES.indexOf(a.cls)-ASSET_CLASSES.indexOf(b.cls))||(b.amt-a.amt));
-  return `<div style="font-size:.74rem;color:var(--text3);padding:0 2px 8px">Tap a group to see its assets</div>` + ordered.map(st=>{
-    const pct=total>0?(st.amt/total*100).toFixed(1):'0.0';
-    const n=st.items.length;
-    return `<details class="stack-d" ${stackOpen[st.sub]!==false?'open':''} ontoggle="stackOpen['${st.sub}']=this.open" style="margin-bottom:10px">
-      <summary style="display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-lg);font-size:.84rem;color:var(--text1)">
-        ${assetIconHTML(STACK_ICON[st.sub])}
-        <span style="flex:1"><b>${esc(st.sub)}</b> <span style="color:var(--text3);font-size:.74rem">· ${st.cls} · ${n} ${n===1?'item':'items'}</span></span>
-        <span style="color:var(--text1);font-weight:700">${fmtFull(st.amt)}</span>
-        <span style="font-weight:800;min-width:52px;text-align:right;color:var(--blue)">${pct}%</span>
-        <svg class="chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+  const groups={};
+  list.forEach(i=>{const g=groupOf(i); (groups[g]=groups[g]||[]).push(i);});
+  return GROUP_ORDER.filter(g=>groups[g]).map(g=>{
+    const items=groups[g];
+    const amt=items.reduce((a,i)=>a+Number(i.value||0),0);
+    const rows=items.map(i=>{
+      const c=classifyInvestment(i);
+      const owner=i.heldBy||i.person||'';
+      const sub=[(i.itype==='Mutual Fund'&&c.style)?c.style:'', owner].filter(Boolean).join(' · ');
+      return `<div class="row-item tap" onclick="openItemSheet('investments','${i.id}')" style="padding:12px 14px">
+        <div class="row-body" style="min-width:0"><div class="row-title" style="white-space:normal">${esc(i.name)}</div><div class="row-sub">${esc(sub)}</div></div>
+        <div class="row-right"><span class="row-value">${fmtFull(i.value)}</span></div>
+      </div>`;
+    }).join('');
+    return `<details class="stack-d" ${stackOpen[g]!==false?'open':''} ontoggle="stackOpen['${g}']=this.open" style="margin-bottom:10px">
+      <summary class="stk-head">
+        <span class="stk-main"><span class="stk-name">${esc(g)}</span><span class="stk-meta">${items.length} ${items.length===1?'item':'items'}</span></span>
+        <span class="stk-val"><span class="stk-amt">${fmtFull(amt)}</span></span>
+        <svg class="stk-chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </summary>
-      <div class="row-list" style="margin-top:6px">${st.items.map(i=>renderItemRowHTML(secInv,i)).join('')}</div>
+      <div class="row-list" style="margin-top:6px">${rows}</div>
     </details>`;
   }).join('');
 }
