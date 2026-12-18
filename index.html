@@ -41,7 +41,18 @@ body{background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMac
 .metrics .cell{padding:13px 14px}
 .metrics .cell:nth-child(odd){border-right:1px solid var(--line)}
 .metrics .cell:nth-child(n+3){border-top:1px solid var(--line)}
-.gv{font-size:20px;font-weight:700;color:var(--up);font-variant-numeric:tabular-nums;margin-top:4px}
+.gv{font-size:20px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;margin-top:4px}
+.status{font-size:12px;font-weight:600;margin-top:4px;display:block}
+.status.ok{color:var(--up)}.status.low{color:var(--down)}
+.split{display:flex;height:8px;border-radius:999px;overflow:hidden;gap:3px;margin:10px 0 8px}
+.split i{display:block;height:100%;border-radius:999px}
+.sec-ico{width:30px;height:30px;border-radius:9px;background:var(--surface2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted)}
+.type-ico{width:30px;height:30px;border-radius:9px;background:var(--surface2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted)}
+.mini-ico{display:inline-flex;vertical-align:middle;margin-right:6px;color:var(--muted)}
+.mini-ico svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.type-ico svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec,.card,.metrics,.row{transition:background .2s,border-color .2s}
 .big{font-size:34px;font-weight:700;letter-spacing:-.02em;color:var(--up);font-variant-numeric:tabular-nums;margin:4px 0 2px}
 .sub{font-size:12px;color:var(--muted);margin-top:2px}
 .up{color:var(--up)}.down{color:var(--down)}
@@ -135,7 +146,7 @@ const MOVED_TO_ASSETS = ['Savings Account','Fixed Deposit','Recurring Deposit'];
 function blank(){
   return {profile:{p1:'',p2:''}, investments:[], efBuckets:[], monthlyInvest:[], insurance:[], goals:[], accounts:[],
     nominees:[], documents:[], contacts:[], expenses:[], done:[], emergencyFund:0,
-    targets:{Equity:60, Hybrid:0, Debt:25, Gold:5, Cash:10, Other:0}, assetsMerged:true};
+    targets:{Equity:60, Hybrid:0, Debt:25, Gold:5, Cash:10, Other:0}, assetsMerged:true, emergencyTarget:6};
 }
 function normalize(s){
   const b = blank();
@@ -284,9 +295,54 @@ function toggleDone(key){
 /* ============ view state ============ */
 let tab = 'home', segTab = 'money', person = 'Family', showAllDue = false, resetArmed = false;
 const openSec = {ef:true, due:true};
+const SEC_ICON = {
+  ef:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5 5l3.5 3.5M15.5 15.5L19 19M19 5l-3.5 3.5M8.5 15.5L5 19"/>',
+  exp:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
+  loans:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  due:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  sips:'<path d="M4 17V7M10 17V4M16 17v-6M22 17H2"/>',
+  goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  ins:'<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>',
+  nom:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/>',
+  rec:'<path d="M3 6h6l2 2h10v11H3z"/>'
+};
+const TYPE_ICON = {
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 18l9 5 9-5"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/>',
+  bank:'<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10"/><path d="M12 3l9 5H3z"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  wallet:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  coins:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+  home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
+  bars:'<path d="M4 17V7M10 17V4M16 17v-6M22 17H2"/>',
+  shield:'<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
+  car:'<path d="M5 17h14M3 11l2-6h14l2 6v6H3z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/>',
+  folder:'<path d="M3 6h6l2 2h10v11H3z"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/>',
+  file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+  life:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5 5l3.5 3.5M15.5 15.5L19 19M19 5l-3.5 3.5M8.5 15.5L5 19"/>',
+  cart:'<circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L22 7H6"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  mini:'<path d="M4 17V7M10 17V4M16 17v-6M22 17H2"/>'
+};
+const EXP_TYPE_ICON = {'Housing':'home','Food':'cart','Kids':'person','Utilities':'bolt','Transport':'car','Health':'heart','Lifestyle':'star','Other':'folder'};
+const LOAN_TYPE_ICON = {'Loan':'bank','Credit Card':'wallet','Other':'folder'};
+function miniIcon(key){
+  return `<span class="mini-ico"><svg viewBox="0 0 24 24">${TYPE_ICON[key] || TYPE_ICON.folder}</svg></span>`;
+}
+const ASSET_TYPE_ICON = {'Mutual Fund':'layers','ETF':'globe','Stocks':'globe','US Equity':'globe','EPF':'bank','PPF':'bank','NPS':'person','Fixed Deposit':'bank','Recurring Deposit':'bank','Savings Account':'wallet','Gold':'coins','Real Estate':'home','Other':'folder'};
+const SIP_TYPE_ICON = {'SIP':'bars','PPF':'bank','RD':'wallet','NPS':'person','Gold':'coins','Other':'folder'};
+const INS_TYPE_ICON = {'Term Life':'shield','Health':'heart','Motor':'car','Home':'home','Personal Accident':'person','Other':'folder'};
+function typeIcon(key){
+  return `<span class="type-ico"><svg viewBox="0 0 24 24">${TYPE_ICON[key] || TYPE_ICON.folder}</svg></span>`;
+}
 function sec(key, title, count, body){
   return `<details class="sec" ${openSec[key] ? 'open' : ''} ontoggle="openSec['${key}']=this.open">
-    <summary><span class="sec-title">${title}</span><span class="badge">${count}</span></summary>
+    <summary>${SEC_ICON[key] ? `<span class="sec-ico"><svg viewBox="0 0 24 24">${SEC_ICON[key]}</svg></span>` : ''}<span class="sec-title">${title}</span><span class="badge">${count}</span></summary>
     <div class="sec-body">${body}</div></details>`;
 }
 function seg(options, current, attr){
@@ -305,29 +361,38 @@ function renderHome(){
   const owed = owedTotal(loans);
   const net = t.value - owed;
   const who = fam ? 'Total net worth' : `${person}'s net worth`;
-  const gainLine = t.costed ? `${sign(t.gain)}${short(t.gain)} gain (${t.invested ? (t.gain/t.invested*100).toFixed(1) : '0.0'}%) · loans ${short(owed)}` : `Loans ${short(owed)} · add cost to see gains`;
+  const gainLine = t.costed ? `<span class="${t.gain>=0?'up':'down'}">${sign(t.gain)}${short(t.gain)} gain (${t.invested ? (t.gain/t.invested*100).toFixed(1) : '0.0'}%)</span> · loans ${short(owed)}`
+    : `Loans ${short(owed)} · <span class="link" data-tab="portfolio" style="padding:0">Add amount invested to see gains</span>`;
   const hasEF = efRows().length && monthlySpend();
+  const efm = efMonths(), tgt = num(S.emergencyTarget) || 6;
+  const efStatus = !hasEF ? '<span class="status">Not set up yet</span>'
+    : efm >= tgt ? `<span class="status ok">On track · target ${tgt} mo</span>`
+    : `<span class="status low">Below target · ${tgt} mo</span>`;
+  const updated = S.updatedAt ? new Date(S.updatedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
   const cells = fam
-    ? `<div class="cell"><div class="label">Life cover</div><div class="gv">${coverOf('Term Life') ? short(coverOf('Term Life')) : '—'}</div></div>
-       <div class="cell"><div class="label">Health cover</div><div class="gv">${coverOf('Health') ? short(coverOf('Health')) : '—'}</div></div>
-       <div class="cell"><div class="label">Emergency cover</div><div class="gv">${hasEF ? (Math.round(efMonths()*10)/10).toFixed(1) + ' mo' : '—'}</div></div>
-       <div class="cell"><div class="label">Monthly spend</div><div class="gv">${monthlySpend() ? short(monthlySpend()) : '—'}</div></div>`
-    : `<div class="cell"><div class="label">Life cover</div><div class="gv">${coverOf('Term Life') ? short(coverOf('Term Life')) : '—'}</div></div>
-       <div class="cell"><div class="label">Health cover</div><div class="gv">${coverOf('Health') ? short(coverOf('Health')) : '—'}</div></div>
-       <div class="cell"><div class="label">Assets</div><div class="gv">${short(t.value)}</div></div>
-       <div class="cell"><div class="label">Loans</div><div class="gv">${short(owed)}</div></div>`;
+    ? `<div class="cell"><div class="label">${miniIcon('shield')}Life cover</div><div class="gv">${coverOf('Term Life') ? short(coverOf('Term Life')) : '—'}</div></div>
+       <div class="cell"><div class="label">${miniIcon('heart')}Health cover</div><div class="gv">${coverOf('Health') ? short(coverOf('Health')) : '—'}</div></div>
+       <div class="cell"><div class="label">${miniIcon('life')}Emergency cover</div><div class="gv">${hasEF ? (Math.round(efm*10)/10).toFixed(1) + ' mo' : '—'}</div>${efStatus}</div>
+       <div class="cell"><div class="label">${miniIcon('cart')}Monthly spend</div><div class="gv">${monthlySpend() ? short(monthlySpend()) : '—'}</div></div>`
+    : `<div class="cell"><div class="label">${miniIcon('shield')}Life cover</div><div class="gv">${coverOf('Term Life') ? short(coverOf('Term Life')) : '—'}</div></div>
+       <div class="cell"><div class="label">${miniIcon('heart')}Health cover</div><div class="gv">${coverOf('Health') ? short(coverOf('Health')) : '—'}</div></div>
+       <div class="cell"><div class="label">${miniIcon('layers')}Assets</div><div class="gv">${short(t.value)}</div></div>
+       <div class="cell"><div class="label">${miniIcon('bank')}Loans</div><div class="gv">${short(owed)}</div></div>`;
   let html = header('Home') +
     seg([['Family','Family'], [people()[0], people()[0]], [people()[1], people()[1]]], person, 'data-person') +
     `<div class="metrics">
-      <div class="hero"><div class="label">${who}</div><div class="big">${short(net)}</div><div class="sub">${gainLine}</div></div>
-      <div class="grid">${cells}</div></div>` +
+      <div class="hero"><div class="label">${miniIcon('mini')}${who}</div><div class="big">${short(net)}</div><div class="sub">${gainLine}</div></div>
+      <div class="grid">${cells}</div></div>
+      <div class="sub" style="text-align:right;margin:-6px 4px 12px">Updated ${updated}</div>` +
     seg([['money','Money'],['plans','Plans'],['records','Records']], segTab, 'data-segtab');
 
   if(segTab === 'money'){
     if(fam){
       const inv = monthlySips(), spend = monthlySpend();
-      const split = (inv + spend) ? `You invest ${inr(inv)}/mo and spend ${inr(spend)}/mo. ${Math.round(inv/(inv+spend)*100)}% investing, ${Math.round(spend/(inv+spend)*100)}% spending.` : 'Add SIPs and expenses to see your split.';
-      html += `<div class="card" style="padding:12px 14px;margin-bottom:10px"><div class="sub" style="font-size:13px;color:var(--text);margin:0">${split}</div></div>`;
+      const tot = inv + spend;
+      const bar = tot ? `<div class="split"><i style="width:${inv/tot*100}%;background:var(--accent)"></i><i style="width:${spend/tot*100}%;background:var(--line)"></i></div>` : '';
+      const split = tot ? `<div style="font-size:13px;color:var(--text)">Invest <b>${inr(inv)}/mo</b> (${Math.round(inv/tot*100)}%) · Spend <b>${inr(spend)}/mo</b> (${Math.round(spend/tot*100)}%)</div>` : '<div class="sub" style="margin:0">Add SIPs and expenses to see your split.</div>';
+      html += `<div class="card" style="padding:12px 14px;margin-bottom:10px">${split}${bar}</div>`;
     } else {
       html += `<div class="card" style="padding:12px 14px;margin-bottom:10px"><div class="sub" style="font-size:13px;color:var(--text);margin:0">Household items (expenses, emergency spend, goals) are on the Family view.</div></div>`;
     }
@@ -350,7 +415,7 @@ function renderHome(){
 
 function efBody(){
   const rows = efRows().map(r => `<div class="row" data-act="edit-ef" data-id="${esc(r.b.id)}">
-      <div><div class="name">${esc(r.a.name)}</div><div class="sub">${r.b.amount > 0 ? 'Capped at ' + inr(r.b.amount) : 'Full value counts'}</div></div>
+      <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon('life')}<div style="min-width:0"><div class="name">${esc(r.a.name)}</div><div class="sub">${r.b.amount > 0 ? 'Capped at ' + inr(r.b.amount) : 'Full value counts'}</div></div></div>
       <div class="num">${inr(r.counted)}</div></div>`).join('');
   const spend = monthlySpend();
   const line = !efRows().length ? 'Tag the assets you could use in an emergency.'
@@ -361,7 +426,7 @@ function efBody(){
 }
 function expBody(){
   const rows = S.expenses.map(e => `<div class="row" data-act="edit-exp" data-id="${esc(e.id)}">
-      <div><div class="name">${esc(e.name)}</div><div class="sub">${esc(e.category || 'Other')}</div></div>
+      <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon(EXP_TYPE_ICON[e.category] || 'folder')}<div style="min-width:0"><div class="name">${esc(e.name)}</div><div class="sub">${esc(e.category || 'Other')}</div></div></div>
       <div class="num">${inr(e.amount)}</div></div>`).join('');
   return (rows || '<div class="empty">No expenses yet.</div>') +
     `<div class="pad"><span class="sub">Total ${inr(monthlySpend())}/mo</span><button class="link" data-act="add-exp">+ Add expense</button></div>`;
@@ -369,7 +434,7 @@ function expBody(){
 function loansBody(){
   const shown = S.accounts.filter(l => inPerson(l.heldBy));
   const rows = shown.map(l => `<div class="row" data-act="edit-loan" data-id="${esc(l.id)}">
-      <div><div class="name">${esc(l.name)}</div><div class="sub">${esc(l.atype || 'Loan')} · ${esc(l.heldBy || '')}</div></div>
+      <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon(LOAN_TYPE_ICON[l.atype || 'Loan'] || 'folder')}<div style="min-width:0"><div class="name">${esc(l.name)}</div><div class="sub">${esc(l.atype || 'Loan')} · ${esc(l.heldBy || '')}</div></div></div>
       <div class="num">${inr(l.balance)}</div></div>`).join('');
   return (rows || '<div class="empty">No loans or cards.</div>') +
     `<div class="pad"><span class="sub">${inr(owedTotal(shown))} owed</span><button class="link" data-act="add-loan">+ Add loan or card</button></div>`;
@@ -390,7 +455,7 @@ function dueBody(){
 function sipBody(){
   const list = S.monthlyInvest.filter(s => inPerson(ownerOf(s)));
   const rows = list.map(s => `<div class="row" data-act="edit-sip" data-id="${esc(s.id)}">
-      <div><div class="name">${esc(s.name)}</div><div class="sub">${esc(s.mtype || 'SIP')} · ${esc(ownerOf(s) || 'Unassigned')} · on the ${ordinal(s.day || 1)}</div></div>
+      <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon(SIP_TYPE_ICON[s.mtype || 'SIP'])}<div style="min-width:0"><div class="name">${esc(s.name)}</div><div class="sub">${esc(s.mtype || 'SIP')} · ${esc(ownerOf(s) || 'Unassigned')} · on the ${ordinal(s.day || 1)}</div></div></div>
       <div class="num">${inr(s.amount)}</div></div>`).join('');
   return (rows || '<div class="empty">No SIPs for this view yet.</div>') +
     `<div class="pad"><span class="sub">Total ${inr(monthlySips(list))}/mo</span><button class="link" data-act="add-sip">+ Add SIP</button></div>`;
@@ -403,7 +468,7 @@ function goalsBody(){
     const months = g.year ? (num(g.year) - now.getFullYear())*12 + (11 - now.getMonth()) : 0;
     let need = left <= 0 ? 'Goal reached' : (g.year && months >= 1) ? `Needs ${inr(left/months)}/mo to finish by Dec ${g.year}` : 'Add a target year to see the monthly need';
     return `<div class="row" data-act="edit-goal" data-id="${esc(g.id)}" style="display:block">
-      <div style="display:flex;justify-content:space-between;gap:12px"><span class="name">${esc(g.name)}</span><span class="num">${short(saved)} of ${short(target)}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:12px"><span style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon('target')}<span class="name">${esc(g.name)}</span></span><span class="num">${short(saved)} of ${short(target)}</span></div>
       <div class="bar"><i style="width:${p}%"></i></div><div class="sub">${p.toFixed(0)}% · ${need}</div></div>`;
   }).join('');
   return (rows || '<div class="empty">No goals yet.</div>') + `<div class="pad"><span></span><button class="link" data-act="add-goal">+ New goal</button></div>`;
@@ -411,23 +476,23 @@ function goalsBody(){
 function insBody(){
   const shown = S.insurance.filter(p => holderVisible(p.holder));
   const rows = shown.map(p => `<div class="row" data-act="edit-ins" data-id="${esc(p.id)}">
-      <div><div class="name">${esc(p.provider || 'Policy')} · ${esc(p.itype || '')}</div>
+      <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon(INS_TYPE_ICON[p.itype])}<div style="min-width:0"><div class="name">${esc(p.provider || 'Policy')} · ${esc(p.itype || '')}</div>
         <div class="sub">Policy ${esc(p.policyNo || '—')} · ${esc(p.holder || '')}${p.nominee ? ' · Nominee ' + esc(p.nominee) : ''}</div>
-        <div class="sub">Renews ${esc(p.dueMonth || '—')} · ${inr(p.premium)}/yr</div></div>
+        <div class="sub">Renews ${esc(p.dueMonth || '—')} · ${inr(p.premium)}/yr</div></div></div>
       <div class="num">${short(p.sumAssured)}<div class="sub">cover</div></div></div>`).join('');
   return `<div class="sub" style="padding-bottom:6px">Life cover ${short(coverOf('Term Life'))} · Health cover ${short(coverOf('Health'))}</div>` +
     (rows || '<div class="empty">No policies yet.</div>') + `<div class="pad"><span></span><button class="link" data-act="add-ins">+ Add policy</button></div>`;
 }
 function nomBody(){
   const rows = S.nominees.map(n => `<div class="row" data-act="edit-nom" data-id="${esc(n.id)}">
-      <div><div class="name">${esc(n.asset)}</div><div class="sub">Nominee: ${esc(n.nomineeName)}${n.relation ? ' · ' + esc(n.relation) : ''}${n.contact ? ' · ' + esc(n.contact) : ''}</div></div></div>`).join('');
+      <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon('users')}<div style="min-width:0"><div class="name">${esc(n.asset)}</div><div class="sub">Nominee: ${esc(n.nomineeName)}${n.relation ? ' · ' + esc(n.relation) : ''}${n.contact ? ' · ' + esc(n.contact) : ''}</div></div></div>`).join('');
   return (rows || '<div class="empty">No nominees yet.</div>') + `<div class="pad"><span></span><button class="link" data-act="add-nom">+ Add nominee</button></div>`;
 }
 function recBody(){
   const docs = S.documents.map(d => `<div class="row" data-act="edit-doc" data-id="${esc(d.id)}">
-      <div><div class="name">${esc(d.name)}</div><div class="sub" style="white-space:normal">Document · ${esc(d.location || '')}</div></div></div>`).join('');
+      <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon('file')}<div style="min-width:0"><div class="name">${esc(d.name)}</div><div class="sub" style="white-space:normal">Document · ${esc(d.location || '')}</div></div></div></div>`).join('');
   const contacts = S.contacts.map(c => `<div class="row" data-act="edit-contact" data-id="${esc(c.id)}">
-      <div><div class="name">${esc(c.name)}</div><div class="sub">Contact · ${esc(c.role || '')}${c.phone ? ' · ' + esc(c.phone) : ''}</div></div></div>`).join('');
+      <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon('phone')}<div style="min-width:0"><div class="name">${esc(c.name)}</div><div class="sub">Contact · ${esc(c.role || '')}${c.phone ? ' · ' + esc(c.phone) : ''}</div></div></div></div>`).join('');
   return (docs + contacts || '<div class="empty">No documents or contacts yet.</div>') +
     `<div class="pad"><button class="link" data-act="add-doc">+ Document</button><button class="link" data-act="add-contact">+ Contact</button></div>`;
 }
@@ -454,7 +519,7 @@ function renderPortfolio(){
     if(!items.length) return;
     const amt = items.reduce((a,x) => a + num(x.value), 0);
     const body = items.map(a => `<div class="row" data-act="edit-asset" data-id="${esc(a.id)}">
-        <div><div class="name">${esc(a.name)}</div><div class="sub">${esc(a.itype || '')} · ${esc(ownerOf(a))}</div></div>
+        <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon(ASSET_TYPE_ICON[a.itype])}<div style="min-width:0"><div class="name">${esc(a.name)}</div><div class="sub">${esc(a.itype || '')} · ${esc(ownerOf(a))}</div></div></div>
         <div class="num" style="color:var(--accent)">${inr(a.value)}</div></div>`).join('');
     html += sec('g-' + g, esc(g), items.length, body).replace(`<span class="badge">${items.length}</span>`, `<span class="num" style="color:var(--accent)">${inr(amt)}</span><span class="badge">${items.length}</span>`);
   });
