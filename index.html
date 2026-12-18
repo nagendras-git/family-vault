@@ -44,6 +44,11 @@ body{background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMac
 .gv{font-size:20px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;margin-top:4px}
 .status{font-size:12px;font-weight:600;margin-top:4px;display:block}
 .status.ok{color:var(--up)}.status.low{color:var(--down)}
+.flow{padding:14px 16px;border-top:1px solid var(--line)}
+.flow-row{display:flex;justify-content:space-between;font-size:13px;color:var(--text)}
+.flow .split{margin:8px 0}
+.cats{font-size:12px;color:var(--muted);line-height:1.7}
+.cats b{color:var(--text)}
 .split{display:flex;height:8px;border-radius:999px;overflow:hidden;gap:3px;margin:10px 0 8px}
 .split i{display:block;height:100%;border-radius:999px}
 .sec-ico{width:30px;height:30px;border-radius:9px;background:var(--surface2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted)}
@@ -361,8 +366,7 @@ function renderHome(){
   const owed = owedTotal(loans);
   const net = t.value - owed;
   const who = fam ? 'Total net worth' : `${person}'s net worth`;
-  const gainLine = t.costed ? `<span class="${t.gain>=0?'up':'down'}">${sign(t.gain)}${short(t.gain)} gain (${t.invested ? (t.gain/t.invested*100).toFixed(1) : '0.0'}%)</span> · loans ${short(owed)}`
-    : `Loans ${short(owed)} · <span class="link" data-tab="portfolio" style="padding:0">Add amount invested to see gains</span>`;
+  const loanLine = owed ? `Loans ${short(owed)}` : 'No loans';
   const hasEF = efRows().length && monthlySpend();
   const efm = efMonths(), tgt = num(S.emergencyTarget) || 6;
   const efStatus = !hasEF ? '<span class="status">Not set up yet</span>'
@@ -381,19 +385,14 @@ function renderHome(){
   let html = header('Home') +
     seg([['Family','Family'], [people()[0], people()[0]], [people()[1], people()[1]]], person, 'data-person') +
     `<div class="metrics">
-      <div class="hero"><div class="label">${miniIcon('mini')}${who}</div><div class="big">${short(net)}</div><div class="sub">${gainLine}</div></div>
+      <div class="hero"><div class="label">${miniIcon('mini')}${who}</div><div class="big">${short(net)}</div><div class="sub">${loanLine}</div></div>
       <div class="grid">${cells}</div></div>
       <div class="sub" style="text-align:right;margin:-6px 4px 12px">Updated ${updated}</div>` +
     seg([['money','Money'],['plans','Plans'],['records','Records']], segTab, 'data-segtab');
 
   if(segTab === 'money'){
-    if(fam){
-      const inv = monthlySips(), spend = monthlySpend();
-      const tot = inv + spend;
-      const bar = tot ? `<div class="split"><i style="width:${inv/tot*100}%;background:var(--accent)"></i><i style="width:${spend/tot*100}%;background:var(--line)"></i></div>` : '';
-      const split = tot ? `<div style="font-size:13px;color:var(--text)">Invest <b>${inr(inv)}/mo</b> (${Math.round(inv/tot*100)}%) · Spend <b>${inr(spend)}/mo</b> (${Math.round(spend/tot*100)}%)</div>` : '<div class="sub" style="margin:0">Add SIPs and expenses to see your split.</div>';
-      html += `<div class="card" style="padding:12px 14px;margin-bottom:10px">${split}${bar}</div>`;
-    } else {
+    if(fam) html += flowCard();
+    if(!fam){
       html += `<div class="card" style="padding:12px 14px;margin-bottom:10px"><div class="sub" style="font-size:13px;color:var(--text);margin:0">Household items (expenses, emergency spend, goals) are on the Family view.</div></div>`;
     }
     html += sec('ef', 'Emergency Fund', efRows().length, efBody());
@@ -413,6 +412,37 @@ function renderHome(){
   return html;
 }
 
+function flowCard(){
+  const inv = monthlySips(), spend = monthlySpend(), tot = inv + spend;
+  if(!tot) return '<div class="card" style="padding:14px 16px"><div class="sub" style="margin:0">Add SIPs and expenses to see your monthly split.</div></div>';
+  const ip = Math.round(inv/tot*100), sp = 100 - ip;
+  const cats = {};
+  S.expenses.forEach(x => { const k = x.category || 'Other'; cats[k] = (cats[k] || 0) + num(x.amount); });
+  const list = Object.entries(cats).sort((a,b) => b[1] - a[1])
+    .map(([k,v]) => `${esc(k)} <b>${spend ? Math.round(v/spend*100) : 0}%</b>`).join(' · ');
+  return `<div class="card" style="padding:14px 16px">
+    <div class="label" style="margin-bottom:8px">Monthly split</div>
+    <div class="flow-row"><span>Invest <b>${ip}%</b></span><span class="muted">${inr(inv)}/mo</span></div>
+    <div class="split"><i style="width:${ip}%;background:var(--accent)"></i><i style="width:${sp}%;background:var(--line)"></i></div>
+    <div class="flow-row"><span>Spend <b>${sp}%</b></span><span class="muted">${inr(spend)}/mo</span></div>
+    ${list ? `<div class="cats" style="margin-top:8px">${list}</div>` : ''}
+  </div>`;
+}
+function flowBlock(){
+  const inv = monthlySips(), spend = monthlySpend(), tot = inv + spend;
+  if(!tot) return '<div class="flow"><div class="sub" style="margin:0">Add SIPs and expenses to see your monthly split.</div></div>';
+  const ip = Math.round(inv/tot*100), sp = 100 - ip;
+  const cats = {};
+  S.expenses.forEach(x => { const k = x.category || 'Other'; cats[k] = (cats[k] || 0) + num(x.amount); });
+  const list = Object.entries(cats).sort((a,b) => b[1] - a[1])
+    .map(([k,v]) => `${esc(k)} <b>${spend ? Math.round(v/spend*100) : 0}%</b>`).join(' · ');
+  return `<div class="flow">
+    <div class="flow-row"><span>Invest <b>${ip}%</b></span><span class="muted">${inr(inv)}/mo</span></div>
+    <div class="split"><i style="width:${ip}%;background:var(--accent)"></i><i style="width:${sp}%;background:var(--line)"></i></div>
+    <div class="flow-row"><span>Spend <b>${sp}%</b></span><span class="muted">${inr(spend)}/mo</span></div>
+    ${list ? `<div class="cats">${list}</div>` : ''}
+  </div>`;
+}
 function efBody(){
   const rows = efRows().map(r => `<div class="row" data-act="edit-ef" data-id="${esc(r.b.id)}">
       <div style="display:flex;gap:12px;align-items:center;min-width:0">${typeIcon('life')}<div style="min-width:0"><div class="name">${esc(r.a.name)}</div><div class="sub">${r.b.amount > 0 ? 'Capped at ' + inr(r.b.amount) : 'Full value counts'}</div></div></div>
@@ -422,7 +452,7 @@ function efBody(){
     : !spend ? 'Add home expenses to see how many months this covers.'
     : `${short(efCounted())} covers ${(Math.round(efMonths()*10)/10).toFixed(1)} months of ${inr(spend)}/mo spending.`;
   return `<div class="sub" style="font-size:13px;color:var(--text);padding:2px 0 4px">${line}</div>${rows}
-    <div class="pad"><span></span><button class="link" data-act="add-ef">+ Add asset</button></div>`;
+    <div class="pad">${person === 'Family' ? `<button class="link" data-act="edit-ef-target">Target ${num(S.emergencyTarget) || 6} months · edit</button>` : '<span></span>'}<button class="link" data-act="add-ef">+ Add asset</button></div>`;
 }
 function expBody(){
   const rows = S.expenses.map(e => `<div class="row" data-act="edit-exp" data-id="${esc(e.id)}">
@@ -857,6 +887,9 @@ document.addEventListener('click', e => {
 
   if(a === 'add-asset') return addTo('investments', '', F.asset(), {itype:'Mutual Fund', heldBy:people()[0], value:'', invested:'', assetClass:'', subGroup:''}, 'asset');
   if(a === 'edit-asset') return editIn('investments', id, F.asset(), 'asset');
+  if(a === 'edit-ef-target') return openForm('Emergency cover target', [{key:'emergencyTarget', label:'Months of household spending to keep as emergency cover (1–24)', type:'number'}], S,
+    d => { S.emergencyTarget = num(d.emergencyTarget); }, null,
+    d => { const v = num(d.emergencyTarget); return v >= 1 && v <= 24 ? '' : 'Enter a number between 1 and 24.'; });
   if(a === 'add-ef') return addTo('efBuckets', '', F.ef(), {assetId: (S.investments[0] || {}).id || '', amount:''}, 'emergency asset');
   if(a === 'edit-ef') return editIn('efBuckets', id, F.ef(), 'emergency asset');
   if(a === 'add-exp') return addTo('expenses', '', F.exp(), {category:'Other'}, 'expense');
